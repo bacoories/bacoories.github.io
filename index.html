@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- bacoories buyer website index.html - Tahap 14 -->
+<!-- bacoories buyer website index.html - Tahap 15B -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -523,7 +523,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
 .sx-tile.main{background:var(--blue-soft);border-color:#C5D6EE}
 .sx-tile.ok .v{color:var(--ok)}
 .sx-two{display:grid;gap:0 16px}
-@media(min-width:640px){.sx-two{grid-template-columns:1fr 1fr}}
+@media(min-width:640px){.sx-two{grid-template-columns:1fr 1fr}.sx-two h3{margin-top:0!important}}
 .sx-list{list-style:none;margin:0;padding:0}
 .sx-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1.5px solid var(--line)}
 .sx-list li:first-child{border-top:0}
@@ -542,6 +542,58 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
 .sx-items li{padding:3px 0;overflow-wrap:anywhere}
 .sx-items .sub{display:block;font-size:13px;color:var(--cocoa-soft)}
 .sx-foot{font-size:14px;color:var(--cocoa-soft);margin:12px 0 0}
+/* Stage 15B: sales page for main sales people too (K199): order amount, Show / Hide commission, bulk orders */
+.sx-sech{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 10px}
+.sx-sech h2{margin:0;font-size:21px}
+.sx-sech .btn{flex:none}
+.sx-tiles.s3,.sx-tiles.s4{margin-bottom:12px}
+.sx-tiles .wide{grid-column:1/-1}
+@media(min-width:640px){.sx-tiles .wide{grid-column:auto}.sx-tiles.s4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.sx-split{font-size:14px;color:var(--cocoa-soft);margin:0 0 16px;overflow-wrap:anywhere}
+.sx-split b{color:var(--cocoa)}
+.sx-sum{font-size:15px;color:var(--cocoa-soft);margin:-4px 0 12px;overflow-wrap:anywhere}
+.sx-oc .k{font-size:12px;font-weight:700;color:var(--cocoa-soft)}
+.sx-cm{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding-top:8px;border-top:1.5px dashed var(--line)}
+.sx-cm .l{font-size:14px;font-weight:700;color:var(--cocoa-soft)}
+.sx-cm .r{display:flex;flex-direction:column;align-items:flex-end;text-align:right;margin-left:auto;min-width:0}
+.sx-cm .v{font:800 17px/1.2 var(--font-display);white-space:nowrap}
+.sx-cm .st{font-size:13px;font-weight:700;color:var(--cocoa-soft);white-space:nowrap}
+.sx-cm .st.PAID,.sx-cm .st.COUNTED{color:var(--ok)}
+.sx-none{font-size:14px;color:var(--cocoa-soft);margin:4px 0 0;overflow-wrap:anywhere}
+.chip.BULK{background:#FFF1CC;border-color:#B98A1E;color:#6B4B00}
+.sx .sub-h{margin:16px 0 8px}
+
+/* ---------- Stage 15B: Bulk order card on the Order page and the form (#/bulk) ---------- */
+.bk-card{display:flex;align-items:center;gap:14px;margin:30px 0 0;padding:16px;background:var(--blue-soft);border:1.5px solid #C5D6EE;border-radius:var(--r-card);text-decoration:none}
+.bk-card .bk-ic{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--paper);color:var(--blue-deep)}
+.bk-card .bk-ic svg.i{width:26px;height:26px}
+.bk-card .bk-tx{flex:1;min-width:0}
+.bk-card strong{display:block;font:700 20px/1.2 var(--font-display);color:var(--cocoa)}
+.bk-card .bk-d{display:block;font-size:15px;color:var(--cocoa-soft);margin-top:2px;overflow-wrap:anywhere}
+.bk-card .bk-go{flex:none;color:var(--blue-deep);transform:rotate(180deg)}
+.bk-info{white-space:pre-line;overflow-wrap:anywhere}
+.bk-info a{color:var(--blue-deep);font-weight:600}
+#bk-date{display:block;width:100%;min-width:0;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--paper);font-size:16px;color:var(--cocoa)}
+#bk-date:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px rgba(79,124,182,.28)}
+#bk-date[aria-invalid=true],.bk-q input[aria-invalid=true]{border-color:var(--berry)}
+.bk-list{display:grid;gap:0}
+.bk-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1.5px solid var(--line)}
+.bk-row:first-child{border-top:0;padding-top:0}
+.bk-row .lp{width:52px;height:52px;border-radius:12px;overflow:hidden;flex:none;background:var(--cream)}
+.bk-row .lp img{width:100%;height:100%;object-fit:cover}
+.bk-row .ln{flex:1;min-width:0;font:700 16px/1.25 var(--font-display);overflow-wrap:anywhere}
+.bk-q{flex:none;display:flex;align-items:center;gap:6px}
+.bk-q input{width:78px;min-height:48px;padding:8px 10px;border:2px solid var(--line);border-radius:12px;background:var(--paper);font-size:17px;font-weight:700;text-align:center}
+.bk-q input:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px rgba(79,124,182,.28)}
+.bk-q span{font-size:14px;color:var(--cocoa-soft)}
+.bk-list .sub-h{margin:14px 0 4px}
+.bk-list .sub-h:first-child{margin-top:0}
+.bk-list .sub-h+.bk-row{border-top:0}
+.bk-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:10px;padding-top:10px;border-top:2px solid var(--cocoa);font:800 20px/1.2 var(--font-display)}
+.bk-total small{font:600 14px var(--font-body);color:var(--cocoa-soft)}
+.bk-sent{margin-top:12px}
+.bk-sent span{display:block}
+.bk-sent .link-btn{display:block;padding:0;min-height:40px;text-align:left}
 
 /* ---------- Stage 11B: long descriptions scroll inside their box (K143) ---------- */
 .dscroll{max-height:calc(1.45em * 4 + 2px);overflow-y:auto;overscroll-behavior:contain;line-height:1.45;-webkit-overflow-scrolling:touch;padding-right:4px;scrollbar-width:thin}
@@ -671,6 +723,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
   var SPAGE_TIP_KEY = 'ck_salespage_tip_v1';  // the "Add to Home screen" tip was closed
   var MANUAL_KEY = 'ck_manual_v1';            // manual order mode: this browser tab only (sessionStorage)
   var MANUAL_CART_KEY = 'ck_cart_manual_v1', MANUAL_RECEIPT_KEY = 'ck_receipt_manual_v1', MANUAL_DRAFT_KEY = 'ck_draft_manual_v1';
+  var BULK_KEY = 'ck_bulk_v1';               // Stage 15B: what the buyer typed in the Bulk order form (kept on this phone only)
   var MAX_LINES = 40, MAX_QTY = 20, MAX_SINGLE = 99;   // lines per order; bundles per line; singles per flavor
   var MAX_PROOF_BYTES = 500000;           // server limit is 512000 bytes
   var SVG_NS = 'http://www.w3.org/2000/svg';
@@ -1410,6 +1463,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       choice_cards: Array.isArray(c && c.choice_cards) ? c.choice_cards : [],        // Stage 11B (K140)
       frames: Array.isArray(c && c.frames) ? c.frames : [],                          // Stage 11B (K171)
       categories: Array.isArray(c && c.categories) ? c.categories : [],              // Stage 12 (K180)
+      bulk: normBulk(c && c.bulk),                                                   // Stage 15B: Bulk order form
       order_limits_on: !!(c && c.order_limits_on) };
     indexCatalog();
     renderTopBars();
@@ -1506,6 +1560,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     if (h === '#/faq') return { name: 'faq' };
     if (h === '#/contact') return { name: 'contact' };
     if (h === '#/reviews') return { name: 'reviews' };
+    if (h === '#/bulk') return { name: 'bulk' };          // Stage 15B: Bulk order form
     if ((m = /^#\/track(?:\/([A-Za-z0-9]{1,16}))?\/?$/.exec(h))) return { name: 'track', code: (m[1] || '').toUpperCase() };
     if ((m = /^#\/sales\/([A-Za-z0-9][A-Za-z0-9-]{1,29})\/?$/.exec(h))) return { name: 'sales', code: m[1].toLowerCase() };   // Stage 11C
     if ((m = /^#\/manual\/([0-9A-Fa-f]{64})\/?$/.exec(h))) return { name: 'manual', key: m[1].toLowerCase() };
@@ -1538,6 +1593,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     if (r.name === 'sales') { viewSalesPage(r.code, seq); renderCartBar(); return; }     // Stage 11C
     if (r.name === 'manual') { await enterManual(r.key, seq); return; }
     if (TAB_PAGES[r.name]) { await viewTabPage(r, seq); return; }
+    if (r.name === 'bulk') { await viewBulkRoute(seq); return; }                       // Stage 15B
     loadSite().catch(function () { /* the tabs stay hidden; ordering works as before */ });
     if (r.name === 'catalog' || r.name === 'checkout') {
       if (!store || !catalog) setApp(skeleton());
@@ -1859,7 +1915,9 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     if (!bundles.length && !singleItems.length) {
       html += '<div class="empty"><p class="muted">No packages are available right now. Please check back soon.</p></div>';
     }
+    html += '<div id="bulkSlot"></div>';            // Stage 15B: "Bulk order" card below the menu
     setApp(html);
+    renderBulkSlot();
     fitBands($('#app'));
     if (jumpTo) {                    // Stage 10: "Order" on a Home best seller opens the menu at that item
       var target = $('#' + jumpTo);
@@ -3070,7 +3128,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     if (!force && site && Date.now() - siteAt < 60000) return Promise.resolve(site);
     if (siteBusy) return siteBusy;
     siteBusy = rpc('get_site_content').then(function (x) {
-      site = normSite(x); siteAt = Date.now(); siteBusy = null; renderTabs(); return site;
+      site = normSite(x); siteAt = Date.now(); siteBusy = null; renderTabs(); renderBulkSlot(); return site;
     }, function (e) { siteBusy = null; renderTabs(); throw e; });
     return siteBusy;
   }
@@ -3086,7 +3144,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
   function renderTabs() {
     var nav = $('#tabs'); if (!nav) return;
     var list = TAB_LIST.filter(function (t) { return tabAvailable(t[0]); });
-    var r = parseRoute().name, cur = r === 'checkout' ? 'catalog' : r, mb = $('#menuBtn');
+    var r = parseRoute().name, cur = r === 'checkout' || r === 'bulk' ? 'catalog' : r, mb = $('#menuBtn');
     // the "Menu" button is not needed on Home / FAQ / Contact / Review: the Order tab is right below it
     if (mb) mb.hidden = r === 'catalog' || (!!TAB_PAGES[r] && list.length >= 2);
     if (list.length < 2) { nav.hidden = true; nav.innerHTML = ''; return; }      // only Order: the page looks like before
@@ -3444,12 +3502,218 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
 
 
   /* ======================================================================
+     Stage 15B: Bulk order form #/bulk (C1, C4-C6)
+     The card "Bulk order" sits below the menu. The form only opens WhatsApp to the shop number (admin Pages > Contact)
+     with the order typed in; nothing is saved in the database. What the buyer typed stays on this phone (BULK_KEY).
+     Shown only when: the switch in Settings > Bulk order form is on, at least one menu item is ticked
+     "Available for bulk order", and the Contact page has a WhatsApp number.
+     ====================================================================== */
+  var BK_MAX_QTY = 9999, BK_MAX_TEXT = 100, BK_MAX_NOTE = 500;
+  var bkSent = false;                 // WhatsApp was opened from this page view
+  function normBulk(b) {
+    b = b && typeof b === 'object' ? b : {};
+    var int = function (v, lo, hi) { var n = Number(v); return v !== null && v !== '' && isFinite(n) && n === Math.floor(n) && n >= lo && n <= hi ? n : null; };
+    return {
+      on: b.on === true,
+      info: typeof b.info === 'string' ? b.info.trim() : '',
+      min_pcs: int(b.min_pcs, 1, 99999),
+      days_ahead: int(b.days_ahead, 1, 365),
+      menu: Array.isArray(b.menu) ? b.menu.filter(function (m) { return m && typeof m.id === 'number' && typeof m.name === 'string' && m.name.trim(); }) : []
+    };
+  }
+  function shopWa() {
+    var v = site && site.contact && typeof site.contact.whatsapp === 'string' ? site.contact.whatsapp.trim() : '';
+    return /^62[0-9]{8,13}$/.test(v) ? v : '';
+  }
+  function bulkReady() { return !!(catalog && catalog.bulk && catalog.bulk.on && catalog.bulk.menu.length && shopWa()); }
+  function renderBulkSlot() {
+    var slot = $('#bulkSlot');
+    if (!slot) return;
+    var html = bulkReady() && !manualOn()
+      ? '<a class="bk-card" href="#/bulk"><span class="bk-ic">' + icon('gift') + '</span><span class="bk-tx"><strong>Bulk order</strong>' +
+        '<span class="bk-d">Ordering a lot for an event, your office or hampers? Send us your request.</span></span>' + icon('back', 'bk-go') + '</a>'
+      : '';
+    if (slot.innerHTML !== html) slot.innerHTML = html;
+  }
+  function addDays(iso, n) {
+    var d = new Date(iso + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+  function bulkMinDate() { return addDays(wibToday(), (catalog && catalog.bulk && catalog.bulk.days_ahead) || 0); }
+  function bulkDraft() {
+    var d = null;
+    try { d = JSON.parse(lsGet(BULK_KEY) || 'null'); } catch (e) { d = null; }
+    d = d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+    if (!d.q || typeof d.q !== 'object' || Array.isArray(d.q)) d.q = {};
+    return d;
+  }
+  // menu items of the form, grouped per category in the order of the website (Stage 12)
+  function bulkGroups() {
+    var cl = cats(), first = cl.length ? cl[0].id : null;
+    var known = function (id) { return cl.some(function (c) { return c.id === id; }) ? id : first; };
+    var menu = catalog.bulk.menu.slice().sort(function (a, b) {
+      var x = typeof a.sort_order === 'number' ? a.sort_order : 1000000, y = typeof b.sort_order === 'number' ? b.sort_order : 1000000;
+      return (x - y) || (a.id - b.id);
+    });
+    if (!cl.length) return [{ name: '', items: menu }];
+    var out = cl.map(function (c) {
+      return { name: c.name, items: menu.filter(function (m) { return known(m.category_id === undefined ? null : m.category_id) === c.id; }) };
+    }).filter(function (g) { return g.items.length; });
+    if (out.length < 2) out = [{ name: '', items: menu }];
+    return out;
+  }
+  async function viewBulkRoute(seq) {
+    document.title = 'Bulk order';
+    if (!catalog || !site) setApp(skeleton());
+    var jobs = [store ? null : loadStore().catch(function () { return null; }), loadCatalog().catch(function () { return null; }), loadSite().catch(function () { return null; })];
+    await Promise.all(jobs);
+    if (seq !== routeSeq) return;
+    if (!catalog) { setApp(loadError('retry')); renderCartBar(); return; }
+    if (store) document.title = 'Bulk order · ' + (store.store_name || 'Cookies');
+    bkSent = false;
+    viewBulk();
+    renderCartBar();
+  }
+  function viewBulk() {
+    if (!bulkReady()) {
+      setApp('<div class="narrow"><h1>Bulk order</h1><div class="panel"><p class="muted" style="margin:0">The bulk order form is not available right now. ' +
+        'Please contact us, or check back soon.</p></div><a class="btn sec" href="#/">Back to the menu</a></div>');
+      return;
+    }
+    var b = catalog.bulk, d = bulkDraft(), minD = bulkMinDate();
+    var lines = bulkGroups().map(function (g) {
+      return (g.name ? '<h3 class="sub-h">' + esc(g.name) + '</h3>' : '') + g.items.map(function (m) {
+        var q = Number(d.q[m.id]), qv = q >= 1 && q <= BK_MAX_QTY && q === Math.floor(q) ? String(q) : '';
+        return '<div class="bk-row"><div class="lp">' + photo(m.image_url) + '</div><label class="ln" for="bk-q-' + m.id + '">' + esc(m.name) + '</label>' +
+          '<div class="bk-q"><input type="text" id="bk-q-' + m.id + '" data-bk-q="' + m.id + '" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0" value="' + qv + '"><span>pcs</span></div></div>';
+      }).join('');
+    }).join('');
+    var rules = [];
+    if (b.min_pcs) rules.push('Minimum ' + b.min_pcs + ' pcs in total.');
+    if (b.days_ahead) rules.push('Order at least ' + b.days_ahead + ' ' + plural(b.days_ahead, 'day', 'days') + ' ahead.');
+    var field = function (id, lbl, val, ph, max, hint) {
+      return '<div class="field"><label for="' + id + '">' + lbl + '</label><input type="text" id="' + id + '" maxlength="' + max + '" autocomplete="off"' +
+        (ph ? ' placeholder="' + esc(ph) + '"' : '') + ' value="' + esc(String(val || '').slice(0, max)) + '" aria-describedby="' + id + '-err">' +
+        (hint ? '<p class="hint">' + hint + '</p>' : '') + '<p class="err" id="' + id + '-err" hidden></p></div>';
+    };
+    var html = '<div class="narrow"><h1>Bulk order</h1>' +
+      (b.info ? '<div class="notice note">' + icon('info') + '<div class="bk-info">' + richText(b.info) + '</div></div>' : '') +
+      '<form id="bk-form" novalidate>' +
+      '<div class="panel"><h3 style="margin-bottom:12px">Your details</h3>' +
+      field('bk-name', 'Name / Business name', d.name, '', 60, '') +
+      field('bk-purpose', 'Purpose', d.purpose, '', BK_MAX_TEXT, 'e.g. wedding, office event, hampers') +
+      field('bk-area', 'Area', d.area, '', BK_MAX_TEXT, 'e.g. South Jakarta') +
+      '<div class="field" style="margin-bottom:0"><label for="bk-date">Date needed</label>' +
+      '<input type="date" id="bk-date" min="' + minD + '" value="' + (/^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : '') + '" aria-describedby="bk-date-hint bk-date-err">' +
+      '<p class="hint" id="bk-date-hint">' + (b.days_ahead ? 'From ' + esc(dayText(minD)) + '.' : 'Today or later.') + '</p><p class="err" id="bk-date-err" hidden></p></div></div>' +
+      '<div class="panel"><h3 style="margin-bottom:4px">Menu</h3><p class="muted" style="font-size:14px;margin:0 0 12px">Type how many pcs you need of each item. ' +
+      (rules.length ? esc(rules.join(' ')) + ' ' : '') + 'We reply with the price on WhatsApp.</p>' +
+      '<div class="bk-list">' + lines + '</div>' +
+      '<div class="bk-total"><span>Total</span><span id="bk-total">0 pcs</span></div><p class="err" id="bk-menu-err" role="alert" hidden></p></div>' +
+      '<div class="panel"><div class="field" style="margin-bottom:0"><label for="bk-note">Note (optional)</label>' +
+      '<textarea id="bk-note" maxlength="' + BK_MAX_NOTE + '" rows="3" aria-describedby="bk-note-count">' + esc(String(d.note || '').slice(0, BK_MAX_NOTE)) + '</textarea>' +
+      '<p class="hint" id="bk-note-count"></p></div></div>' +
+      '<button class="btn big block" type="submit" id="bk-send">' + icon('chat') + 'Send on WhatsApp</button>' +
+      '<p class="hint muted" style="margin-top:10px;font-size:14px">This opens WhatsApp with your request typed in. Your order is not placed yet: we reply on WhatsApp with the price and the details.</p>' +
+      '<div class="notice open bk-sent" id="bk-sent" role="status"' + (bkSent ? '' : ' hidden') + '>' + icon('check') +
+      '<div><strong>WhatsApp is open</strong><span>Send the message there. Your answers stay here in case you need them again.</span>' +
+      '<button class="link-btn" type="button" data-action="bk-clear">Clear the form</button></div></div>' +
+      '</form></div>';
+    setApp(html);
+    bulkTotal();
+    bulkNoteCount();
+  }
+  function bulkQtys() {                 // -> {list: [{m, n}], total, bad: input element or null}
+    var out = { list: [], total: 0, bad: null };
+    bulkGroups().forEach(function (g) {
+      g.items.forEach(function (m) {
+        var inp = $('#bk-q-' + m.id);
+        if (!inp) return;
+        var v = inp.value.trim();
+        if (!v) return;
+        var n = /^[0-9]{1,4}$/.test(v) ? Number(v) : NaN;
+        if (!(n >= 0 && n <= BK_MAX_QTY)) { if (!out.bad) out.bad = inp; return; }
+        if (n > 0) { out.list.push({ m: m, n: n }); out.total += n; }
+      });
+    });
+    return out;
+  }
+  function bulkTotal() {
+    var t = $('#bk-total');
+    if (t) t.textContent = bulkQtys().total + ' pcs';
+  }
+  function bulkNoteCount() {
+    var nt = $('#bk-note'), c = $('#bk-note-count');
+    if (nt && c) c.textContent = nt.value.length + ' / ' + BK_MAX_NOTE;
+  }
+  function saveBulkDraft() {
+    if (!$('#bk-form')) return;
+    var d = { name: $('#bk-name').value, purpose: $('#bk-purpose').value, area: $('#bk-area').value, date: $('#bk-date').value, note: $('#bk-note').value, q: {} };
+    $$('[data-bk-q]').forEach(function (inp) { var v = inp.value.trim(); if (/^[0-9]{1,4}$/.test(v) && Number(v) > 0) d.q[inp.getAttribute('data-bk-q')] = Number(v); });
+    lsSet(BULK_KEY, JSON.stringify(d));
+  }
+  function bulkErr(id, msg) {
+    var e = $('#' + id + '-err'), inp = $('#' + id);
+    if (e) { e.textContent = msg || ''; e.hidden = !msg; }
+    if (inp) { if (msg) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid'); }
+  }
+  function sendBulk() {
+    if (!$('#bk-form') || !bulkReady()) return;
+    var b = catalog.bulk, first = null;
+    var fail = function (id, msg, el) { bulkErr(id, msg); if (msg && !first) first = el || $('#' + id); };
+    var name = $('#bk-name').value.replace(/\s+/g, ' ').trim(), purpose = $('#bk-purpose').value.replace(/\s+/g, ' ').trim();
+    var area = $('#bk-area').value.replace(/\s+/g, ' ').trim(), date = $('#bk-date').value, note = $('#bk-note').value.trim();
+    fail('bk-name', name.length < 2 ? 'Please enter your name or business name (at least 2 characters).' : '');
+    fail('bk-purpose', !purpose ? 'Please tell us what the order is for.' : '');
+    fail('bk-area', !area ? 'Please enter your area.' : '');
+    var minD = bulkMinDate();
+    fail('bk-date', !/^\d{4}-\d{2}-\d{2}$/.test(date) ? 'Please choose the date you need the order.'
+      : date < minD ? (b.days_ahead ? 'Please choose a date from ' + dayText(minD) + ' (at least ' + b.days_ahead + ' ' + plural(b.days_ahead, 'day', 'days') + ' ahead).' : 'Please choose today or a later date.') : '');
+    var q = bulkQtys(), me = $('#bk-menu-err');
+    $$('[data-bk-q]').forEach(function (inp) { inp.removeAttribute('aria-invalid'); });
+    var mmsg = '';
+    if (q.bad) { mmsg = 'Please use whole numbers from 1 to ' + BK_MAX_QTY + '.'; q.bad.setAttribute('aria-invalid', 'true'); }
+    else if (!q.list.length) mmsg = 'Please enter the quantity for at least one menu.';
+    else if (b.min_pcs && q.total < b.min_pcs) mmsg = 'The minimum for a bulk order is ' + b.min_pcs + ' pcs in total. You have ' + q.total + ' pcs now.';
+    me.textContent = mmsg; me.hidden = !mmsg;
+    if (mmsg && !first) first = q.bad || $('[data-bk-q]');
+    if (first) {
+      try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); }
+      (first.closest('.field') || first.closest('.panel') || first).scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    var shop = String((store && store.store_name) || '').replace(/[\s,.;:!]+$/, '').trim();
+    shop = shop ? shop.charAt(0).toUpperCase() + shop.slice(1) : 'there';
+    var msg = 'Hi ' + shop + ', I\'d like to place a bulk order.\n' +
+      'Name: ' + name + '\nPurpose: ' + purpose + '\nArea: ' + area + '\nDate needed: ' + dayText(date) + '\nMenu:\n' +
+      q.list.map(function (x) { return '- ' + x.n + ' × ' + x.m.name.trim(); }).join('\n') +
+      '\nTotal: ' + q.total + ' pcs' + (note ? '\nNote: ' + note : '');
+    saveBulkDraft();
+    var url = 'https://wa.me/' + shopWa() + '?text=' + encodeURIComponent(msg);
+    var w = null;
+    try { w = window.open(url, '_blank'); } catch (e) { w = null; }
+    if (w) { try { w.opener = null; } catch (e) { /* ignore */ } } else location.href = url;
+    bkSent = true;
+    var s = $('#bk-sent'); if (s) { s.hidden = false; try { s.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
+  }
+  function clearBulk() {
+    lsDel(BULK_KEY);
+    bkSent = false;
+    viewBulk();
+    window.scrollTo(0, 0);
+    toast('The form is empty again.');
+  }
+
+  /* ======================================================================
      Stage 11C: sub-sales page #/sales/<code> (K138, K154, K157)
      Hidden page: no button or tab leads here; the owner sends the link by WhatsApp. Login with the 6-digit PIN
-     the owner set in the admin app, remembered on this phone for 30 days. Shows only this sub-sales person's
+     the owner set in the admin app, remembered on this phone for 30 days. Shows only this sales person's
      own orders (no WhatsApp numbers, no tracking codes) and their own share of the commission.
+     Stage 15B (K199): main sales people use it too; they also see the orders of their sub-sales with only their own
+     share ("Your share"). Order amount and Total sales are shown; commission numbers are hidden until "Show commission".
      ====================================================================== */
-  var sp = { code: '', data: null, busy: false, from: '', to: '' };
+  var sp = { code: '', data: null, busy: false, from: '', to: '', show: false };
   function spAll() {
     try { var o = JSON.parse(lsGet(SPAGE_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; }
   }
@@ -3474,7 +3738,8 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
 
   function viewSalesPage(code, seq) {
     document.title = 'My sales';
-    if (sp.code !== code) sp = { code: code, data: null, busy: false, from: '', to: '' };
+    if (sp.code !== code) sp = { code: code, data: null, busy: false, from: '', to: '', show: false };
+    sp.show = false;                     // Stage 15B (E3): commission is hidden every time the page is opened
     if (!spGet(code)) { spLoginView('', false); return; }
     if (sp.data) renderSalesPage();
     else setApp('<div class="sx"><div class="sk" style="height:46px;width:60%;margin:12px 0"></div><div class="sk" style="height:150px;margin-bottom:16px"></div>' +
@@ -3545,25 +3810,57 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     renderSalesPage();
   }
   var SP_STATE = { PAID: 'Paid to you', COUNTED: 'Earned, not paid yet', WAITING: 'Waiting', NOT_YET: 'Not counted yet' };
-  function spItemsHtml(items) {
-    return '<ul class="sx-items">' + (items || []).map(function (it) {
-      var t = it.type, sub = '';
+  // Stage 15B: bulk lines keep the bundle; the pcs of each item are for ALL boxes of the line (like the bulk receipt)
+  function spItemsHtml(items, bulk) {
+    return '<ul class="sx-items">' + (Array.isArray(items) ? items : []).map(function (it) {
+      var t = it.type, sub = '', fl = Array.isArray(it.flavors) ? it.flavors : [];
       if (t === 'BONUS') sub = 'Free item';
       else if (t === 'SINGLE') sub = 'Single';
-      else if (it.flavors && it.flavors.length) sub = flavText(it.flavors, t === 'COMBO');
+      else if (bulk) sub = 'Bundle' + (fl.length ? ' · ' + fl.map(function (f) { return f.name + ' ' + f.qty; }).join(' · ') : '');
+      else if (fl.length) sub = flavText(fl, t === 'COMBO');
       return '<li>' + esc(it.qty + ' × ' + it.name) + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '</li>';
     }).join('') + '</ul>';
   }
   function spTile(k, v, s, cls) {
     return '<div class="sx-tile' + (cls ? ' ' + cls : '') + '"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</div>';
   }
+  // E3: commission numbers are hidden ("••••") every time the page is opened, until "Show commission" is tapped
+  function spCm(n) { return sp.show ? rp(n) : '••••'; }
+  function spToggleCommission() {
+    if (!sp.data) return;
+    sp.show = !sp.show;
+    var y = window.scrollY;
+    renderSalesPage();
+    window.scrollTo(0, y);
+    var b = $('#sp-cm'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  }
+  function spNum(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function spOrderHtml(o, share) {
+    var st = SP_STATE[o.commission_state] ? o.commission_state : 'NOT_YET';
+    var cm = o.commission === null || o.commission === undefined ? '–' : spCm(o.commission);
+    var status = typeof o.status === 'string' ? o.status : '';
+    var hasAmt = o.amount !== null && o.amount !== undefined;
+    return '<article class="sx-order"><div class="sx-oh"><div><div class="sx-on">' + esc(o.name || '') + '</div>' +
+      '<div class="sx-od">' + esc(fmtDate(o.created_at)) + (o.order_number ? ' · ' + esc(o.order_number) : '') + '</div></div>' +
+      (hasAmt ? '<div class="sx-oc"><div class="amt">' + rp(o.amount) + '</div><div class="k">Order amount</div></div>' : '') + '</div>' +
+      '<div class="chips">' + (o.bulk ? '<span class="chip BULK">Bulk</span>' : '') +
+      '<span class="chip ' + esc(status) + '">' + esc(status ? label(status) : '') + '</span>' +
+      '<span class="chip ' + (o.paid ? 'PAID' : 'UNPAID') + '">' + (o.paid ? 'Paid' : 'Unpaid') + '</span></div>' +
+      spItemsHtml(o.items, !!o.bulk) +
+      '<div class="sx-cm"><span class="l">' + (share ? 'Your share' : 'Your commission') + '</span><span class="r"><span class="v">' + esc(cm) + '</span>' +
+      '<span class="st ' + st + '">' + esc(SP_STATE[st]) + '</span></span></div></article>';
+  }
   function renderSalesPage() {
     var d = sp.data, sm = d.summary || {}, today = wibToday(), tm = monthRange(0), lm = monthRange(1);
     var orders = Array.isArray(d.orders) ? d.orders : [];
+    var isMain = d.is_main === true, fromSubs = Array.isArray(d.from_subs) ? d.from_subs : [], subs = Array.isArray(d.subs) ? d.subs : [];
+    var mine = sm.mine || {}, fs = sm.from_subs || {};
     var tip = lsGet(SPAGE_TIP_KEY) ? '' : '<div class="notice note" id="sp-tip">' + icon('info') + '<div><span>Tip: open the browser menu (⋮) and tap <b>Add to Home screen</b>. ' +
       'This page then opens like an app.</span><button class="link-btn" type="button" data-action="sp-tip-close">OK, got it</button></div></div>';
-    var pcs = Number(sm.pcs) || 0, free = Number(sm.free_pcs) || 0;
-    var h = '<div class="sx"><div class="sx-head"><div><h1>Hi, ' + esc(d.name || '') + '</h1><p class="muted" style="margin:0">Your orders and commission</p></div>' +
+    var pcs = spNum(sm.pcs), free = spNum(sm.free_pcs);
+    var hasTotal = sm.total_sales !== null && sm.total_sales !== undefined;
+    var h = '<div class="sx"><div class="sx-head"><div><h1>Hi, ' + esc(d.name || '') + '</h1><p class="muted" style="margin:0">' +
+      (isMain ? 'Your orders, your sub-sales and your commission' : 'Your orders and commission') + '</p></div>' +
       '<button class="btn sec small" type="button" data-action="sp-logout">Log out</button></div>' + tip +
       '<form class="panel" id="sp-dates" novalidate><div class="sx-quick" role="group" aria-label="Quick dates">' +
       '<button class="sx-chip" type="button" data-action="sp-range" data-from="' + tm[0] + '" data-to="' + tm[1] + '" aria-pressed="' + (d.from === tm[0] && d.to === tm[1]) + '">This month</button>' +
@@ -3571,38 +3868,69 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       '<div class="sx-dates"><div class="field"><label for="sp-from">From</label><input type="date" id="sp-from" value="' + esc(d.from || '') + '" max="' + today + '"></div>' +
       '<div class="field"><label for="sp-to">To</label><input type="date" id="sp-to" value="' + esc(d.to || '') + '" max="' + today + '"></div>' +
       '<button class="btn block" type="submit" id="sp-show">Show</button></div></form>' +
-      '<p class="muted sx-range">Orders placed ' + esc(dayText(d.from)) + ' – ' + esc(dayText(d.to)) + ' (WIB). Cancelled orders are not shown.</p>' +
-      '<div class="sx-tiles">' +
-      spTile('Commission earned', rp(sm.commission_total), 'Completed and paid orders', 'main') +
-      spTile('Paid to you', rp(sm.commission_paid), '', 'ok') +
-      spTile('Not paid yet', rp(sm.commission_unpaid), '') +
-      spTile('Waiting', rp(sm.commission_waiting), 'Orders not completed and paid yet') +
-      spTile('Orders', String(Number(sm.orders) || 0), '') +
-      spTile('Cookies', pcs + ' pcs', free ? '+ ' + free + ' free' : '') + '</div>';
+      '<p class="muted sx-range">Orders placed ' + esc(dayText(d.from)) + ' – ' + esc(dayText(d.to)) + ' (WIB). Cancelled orders are not shown.</p>';
+    // ---------- Sales (E1, E2) ----------
+    var nOrders = spNum(sm.orders) + (isMain ? spNum(fs.orders) : 0);
+    h += '<div class="sx-sech"><h2>Sales</h2></div><div class="sx-tiles s3">' +
+      (hasTotal ? spTile('Total sales', rp(sm.total_sales), isMain ? 'Mine ' + rp(mine.total_sales) + ' · Sub\u2011sales ' + rp(fs.total_sales) : 'What buyers paid for the items', 'wide') : '') +
+      spTile('Orders', String(nOrders), isMain ? spNum(sm.orders) + ' mine · ' + spNum(fs.orders) + ' from sub\u2011sales' : '') +
+      spTile('Cookies', pcs + ' pcs', (isMain ? 'My orders' : '') + (free ? (isMain ? ' · ' : '') + '+ ' + free + ' free' : '')) + '</div>';
+    // ---------- Commission (D3: own + share of the sub-sales' orders) ----------
+    h += '<div class="sx-sech"><h2>Commission</h2><button class="btn sec small" type="button" id="sp-cm" data-action="sp-cm" aria-pressed="' + sp.show + '">' +
+      (sp.show ? 'Hide commission' : 'Show commission') + '</button></div><div class="sx-tiles s4">' +
+      spTile('Earned', spCm(sm.commission_total), 'Completed and paid orders', 'main') +
+      spTile('Paid to you', spCm(sm.commission_paid), '', 'ok') +
+      spTile('Not paid yet', spCm(sm.commission_unpaid), '') +
+      spTile('Waiting', spCm(sm.commission_waiting), 'Not completed and paid yet') + '</div>';
+    if (isMain) h += '<p class="sx-split">Earned from my orders: <b>' + esc(spCm(mine.commission_total)) + '</b> · from my sub-sales: <b>' + esc(spCm(fs.commission_total)) + '</b></p>';
+    // ---------- What was sold (own orders) ----------
     var singles = Array.isArray(sm.singles) ? sm.singles : [], bundles = Array.isArray(sm.bundles) ? sm.bundles : [];
+    var sold = '';
     if (singles.length || bundles.length) {
-      h += '<div class="panel"><div class="sx-two">' +
+      sold = '<div class="panel"><div class="sx-two">' +
         (singles.length ? '<div><h3 style="margin:0 0 6px">Singles</h3><ul class="sx-list">' + singles.map(function (x) {
-          return '<li><span>' + esc(x.name) + '</span><span>' + (Number(x.pcs) || 0) + ' pcs</span></li>'; }).join('') + '</ul></div>' : '') +
+          return '<li><span>' + esc(x.name) + '</span><span>' + spNum(x.pcs) + ' pcs</span></li>'; }).join('') + '</ul></div>' : '') +
         (bundles.length ? '<div><h3 style="margin:' + (singles.length ? '14px' : '0') + ' 0 6px">Bundles</h3><ul class="sx-list">' + bundles.map(function (x) {
-          var q = Number(x.qty) || 0; return '<li><span>' + esc(x.name) + '</span><span>' + q + ' ' + plural(q, 'bundle', 'bundles') + '</span></li>'; }).join('') + '</ul></div>' : '') +
+          var q = spNum(x.qty); return '<li><span>' + esc(x.name) + '</span><span>' + q + ' ' + plural(q, 'bundle', 'bundles') + '</span></li>'; }).join('') + '</ul></div>' : '') +
         '</div></div>';
     }
-    h += '<h2>Orders</h2>';
+    // ---------- Orders ----------
+    if (isMain) {
+      h += '<div class="sx-sech"><h2>My orders</h2></div><p class="sx-sum">' + spNum(sm.orders) + ' ' + plural(spNum(sm.orders), 'order', 'orders') +
+        (hasTotal ? ' · ' + rp(mine.total_sales) : '') + '</p>' + sold;
+    } else {
+      h += sold + '<div class="sx-sech"><h2>Orders</h2></div>';
+    }
     if (!orders.length) h += '<div class="panel"><p class="muted" style="margin:0">No orders on these dates.</p></div>';
-    h += orders.map(function (o) {
-      var st = SP_STATE[o.commission_state] ? o.commission_state : 'NOT_YET';
-      var amt = o.commission === null || o.commission === undefined ? '–' : rp(o.commission);
-      var status = typeof o.status === 'string' ? o.status : '';
-      return '<article class="sx-order"><div class="sx-oh"><div><div class="sx-on">' + esc(o.name || '') + '</div>' +
-        '<div class="sx-od">' + esc(fmtDate(o.created_at)) + (o.order_number ? ' · ' + esc(o.order_number) : '') + '</div></div>' +
-        '<div class="sx-oc"><div class="amt">' + amt + '</div><div class="st ' + st + '">' + esc(SP_STATE[st]) + '</div></div></div>' +
-        '<div class="chips"><span class="chip ' + esc(status) + '">' + esc(status ? label(status) : '') + '</span>' +
-        '<span class="chip ' + (o.paid ? 'PAID' : 'UNPAID') + '">' + (o.paid ? 'Paid' : 'Unpaid') + '</span></div>' +
-        spItemsHtml(o.items) + '</article>';
-    }).join('');
+    h += orders.map(function (o) { return spOrderHtml(o, false); }).join('');
     if (d.more) h += '<p class="sx-foot">Only the newest 500 orders are shown. Choose fewer dates to see older orders.</p>';
-    h += '<p class="sx-foot">Commission is earned when an order is completed and paid. “Not counted yet” means the shop has not updated this order yet. ' +
+    // ---------- D2: orders of my sub-sales (my share only) ----------
+    if (isMain) {
+      h += '<div class="sx-sech"><h2>From my sub-sales</h2></div><p class="sx-sum">' + spNum(fs.orders) + ' ' + plural(spNum(fs.orders), 'order', 'orders') +
+        (hasTotal ? ' · ' + rp(fs.total_sales) : '') + '</p>';
+      var groups = [], byId = {};
+      fromSubs.forEach(function (o) {
+        var k = String(o.sub_id);
+        if (!byId[k]) { byId[k] = { id: o.sub_id, name: o.sub_name || '', list: [] }; groups.push(byId[k]); }
+        byId[k].list.push(o);
+      });
+      subs.forEach(function (x, i) { if (byId[String(x.id)]) byId[String(x.id)].pos = i; });
+      groups.sort(function (a, b) {
+        var x = a.pos === undefined ? 1e6 : a.pos, y = b.pos === undefined ? 1e6 : b.pos;
+        return (x - y) || String(a.name).toLowerCase().localeCompare(String(b.name).toLowerCase());
+      });
+      if (!groups.length) h += '<div class="panel"><p class="muted" style="margin:0">' + (subs.length ? 'No orders from your sub-sales on these dates.' : 'You have no sub-sales yet.') + '</p></div>';
+      groups.forEach(function (g) {
+        var amt = g.list.reduce(function (n, o) { return n + spNum(o.amount); }, 0);
+        h += '<h3 class="sub-h">' + esc(g.name || 'Sub-sales') + '</h3><p class="sx-sum">' + g.list.length + ' ' + plural(g.list.length, 'order', 'orders') +
+          (hasTotal ? ' · ' + rp(amt) : '') + '</p>' + g.list.map(function (o) { return spOrderHtml(o, true); }).join('');
+      });
+      var idle = subs.filter(function (x) { return !byId[String(x.id)]; }).map(function (x) { return x.name; });
+      if (groups.length && idle.length) h += '<p class="sx-none">No orders on these dates: ' + esc(idle.join(', ')) + '.</p>';
+      if (d.more_subs) h += '<p class="sx-foot">Only the newest 500 orders of your sub-sales are shown. Choose fewer dates to see older orders.</p>';
+    }
+    h += '<p class="sx-foot">Order amount = what the buyer paid for the items (after vouchers). Commission is earned when an order is completed and paid. ' +
+      '“Not counted yet” means the shop has not updated this order yet. ' + (isMain ? '“Your share” is your part of the commission of your sub-sales’ orders. ' : '') +
       'Numbers change when the shop updates its orders' + (d.last_update ? ' (last update ' + esc(fmtDate(d.last_update)) + ')' : '') + '.</p></div>';
     setApp(h);
   }
@@ -3701,6 +4029,8 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       case 'sp-range': spDates(el.getAttribute('data-from'), el.getAttribute('data-to')); break;
       case 'sp-logout': spLogout(); break;
       case 'sp-tip-close': { lsSet(SPAGE_TIP_KEY, '1'); var tp = $('#sp-tip'); if (tp) tp.remove(); break; }
+      case 'sp-cm': spToggleCommission(); break;                                     // Stage 15B (E3)
+      case 'bk-clear': clearBulk(); break;                                           // Stage 15B
     }
   });
   document.addEventListener('submit', function (ev) {
@@ -3708,6 +4038,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     else if (ev.target.id === 'track-form') { ev.preventDefault(); runTrack(); }
     else if (ev.target.id === 'sp-form') { ev.preventDefault(); spLogin(); }          // Stage 11C
     else if (ev.target.id === 'sp-dates') { ev.preventDefault(); spDates(); }
+    else if (ev.target.id === 'bk-form') { ev.preventDefault(); sendBulk(); }        // Stage 15B
   });
   document.addEventListener('change', function (ev) {
     if (ev.target.id === 'proof-file') onProofChosen(ev.target);
@@ -3715,10 +4046,19 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     else if (ev.target.name === 'pm') saveDraft();
     else if (ev.target.id === 'f-name' || ev.target.id === 'f-wa') { recheckVoucher(); if (ev.target.id === 'f-wa') onWaChanged(); }
     else if (ev.target.id === 'f-sales') { saveDraft(); setErr('err-sales', ''); ev.target.removeAttribute('aria-invalid'); }   // Stage 11C
+    else if (ev.target.id === 'bk-date') { saveBulkDraft(); bulkErr('bk-date', ''); }   // Stage 15B
   });
   document.addEventListener('input', function (ev) {
     if (ev.target.id === 'f-name' || ev.target.id === 'f-wa') saveDraft();
     if (ev.target.id === 'f-note') { saveDraft(); noteCount(); setErr('err-note', ''); }
+    if (ev.target.hasAttribute && ev.target.hasAttribute('data-bk-q')) {        // Stage 15B: pcs boxes of the Bulk order form
+      var bq = ev.target.value.replace(/[^0-9]/g, '').slice(0, 4);
+      if (bq !== ev.target.value) ev.target.value = bq;
+      ev.target.removeAttribute('aria-invalid');
+      var bme = $('#bk-menu-err'); if (bme) bme.hidden = true;
+      bulkTotal(); saveBulkDraft();
+    }
+    if (/^bk-(name|purpose|area|note)$/.test(ev.target.id)) { saveBulkDraft(); if (ev.target.id === 'bk-note') bulkNoteCount(); else bulkErr(ev.target.id, ''); }
     if (ev.target.id === 'sp-pin') { var pv = ev.target.value.replace(/[^0-9]/g, '').slice(0, 6); if (pv !== ev.target.value) ev.target.value = pv; }   // Stage 11C
     if (ev.target.id === 'rv-text') { track.draft.text = ev.target.value; var c = $('#rv-count'); if (c) c.textContent = ev.target.value.length + ' / 1000'; }
   });
