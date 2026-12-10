@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- bacoories buyer website index.html - Tahap 15B -->
+<!-- bacoories buyer website index.html - Tahap 16B -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -122,6 +122,17 @@ p{margin:0 0 10px}
 .notice .info{display:block;margin-top:6px;font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
 .bnote{margin:10px 0 0;padding:8px 12px;border-radius:12px;background:var(--blue-soft);font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
 .bnote strong{display:block;font-size:13px;color:var(--blue-deep)}
+.inotes-v{margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#F1EAFB;font-size:14px;overflow-wrap:anywhere}
+.inotes-v strong{display:block;font-size:13px;color:#5B3F8C}
+.inotes-v p{margin:2px 0 0}
+.inotes summary{display:flex;align-items:center;gap:10px;cursor:pointer;font:700 17px/1.3 var(--font-display);list-style:none;min-height:28px}
+.inotes summary::-webkit-details-marker{display:none}
+.inotes summary::after{content:"";margin-left:auto;width:10px;height:10px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg) translateY(-3px);flex:none}
+.inotes[open] summary::after{transform:rotate(-135deg) translateY(-3px)}
+.inotes-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:#5B3F8C;color:#fff;font:700 13px/1 var(--font-body)}
+.inotes-n[hidden]{display:none}
+.inotes .hint{margin:8px 0 12px}
+.inotes .field:last-of-type{margin-bottom:0}
 .ucnote{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:#FBF1DC;border:1.5px solid #E6CF9A;font-size:15px;font-weight:600}
 
 /* ---------- Package cards ---------- */
@@ -292,6 +303,22 @@ h2+.sub-h,.sec-note+.sub-h{margin-top:4px}
 .slot.full{border:2px solid var(--blue)}
 .slot img{width:100%;height:100%;object-fit:cover}
 .slot .ph svg{width:62%;height:62%}
+/* Stage 16 (butir 6): pick icons (any shape, shown whole) in bigger square slots; flying animation */
+.slots.big .slot{width:44px;height:44px}
+.slot.icon{border:0;border-radius:8px;background:transparent;overflow:visible}
+.slot.icon img{object-fit:contain}
+.slot.wait>*{visibility:hidden}
+.slot.pop{animation:slot-pop .42s cubic-bezier(.3,1.6,.5,1)}
+@keyframes slot-pop{0%{transform:scale(.55)}55%{transform:scale(1.18)}80%{transform:scale(.95)}100%{transform:scale(1)}}
+.flyer{position:fixed;z-index:80;pointer-events:none;border-radius:50%;overflow:hidden;transform-origin:center;will-change:transform}
+.flyer.icon{border-radius:0;overflow:visible}
+.flyer img{width:100%;height:100%;object-fit:cover;display:block}
+.flyer.icon img{object-fit:contain}
+.flyer .ph svg{width:62%;height:62%}
+.sheet-foot .price.wait{font:600 15px/1.3 var(--font-body,system-ui);color:var(--cocoa-soft);letter-spacing:0}
+/* Stage 16 (butir 1): price range of a bundle with a price per item */
+.card .foot .price.range{font-size:19px;line-height:1.2;min-width:0}
+.nw{white-space:nowrap}
 .meter{height:12px;border-radius:999px;background:var(--paper);border:2px solid var(--blue);overflow:hidden}
 .meter i{display:block;height:100%;background:var(--blue-logo);width:0;transition:width .2s}
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:4px 16px 16px;overflow:auto;flex:1;-webkit-overflow-scrolling:touch;align-content:start;grid-auto-rows:max-content}
@@ -334,6 +361,9 @@ input[aria-invalid=true]{border-color:var(--berry)}
 .pm label:has(input:checked){border-color:var(--blue);background:var(--blue-soft)}
 .pm strong{display:block}
 .pm span.sub{font-size:14px;color:var(--cocoa-soft)}
+.pm label.off{cursor:not-allowed;background:#F3EEE6;border-style:dashed}
+.pm label.off strong{color:var(--cocoa-soft)}
+.pm label.off input{opacity:.5}
 
 /* ---------- Order lines ---------- */
 .line{display:flex;gap:12px;padding:14px 0;border-top:1.5px solid var(--line)}
@@ -365,6 +395,10 @@ input[aria-invalid=true]{border-color:var(--berry)}
 .copyrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0}
 .copyrow .big{font:800 22px/1.2 var(--font-display);overflow-wrap:anywhere}
 .qr{width:min(260px,100%);height:auto;margin:8px auto;border:2px solid var(--line);border-radius:12px;background:#fff}
+.qr.gen{max-width:100%;image-rendering:pixelated;display:block;padding:0;border-width:2px;box-sizing:content-box}
+.qris-alt{margin:10px 0 0;font-size:15px}
+.qris-alt summary{cursor:pointer;color:var(--blue-deep);font-weight:700;min-height:40px;display:flex;align-items:center}
+.qris-alt p{margin:4px 0 0}
 .actions{display:grid;gap:10px;margin-top:6px}
 @media(min-width:560px){.actions{grid-template-columns:1fr 1fr}}
 
@@ -411,6 +445,14 @@ input[aria-invalid=true]{border-color:var(--berry)}
 .tab.order{padding:0 12px;background:var(--blue);color:#fff;box-shadow:0 3px 0 rgba(47,86,136,.28)}
 .tab.order[aria-current="page"]{background:var(--blue-deep);box-shadow:0 0 0 3px var(--blue-soft)}
 @media(min-width:640px){.tab{padding:0 16px;font-size:16px}.tab.order{padding:0 22px}}
+/* Stage 16 (butir 2): tabs of the menu parts, stuck below the page tabs */
+.cattabs{position:sticky;top:var(--tabs-h,0px);z-index:24;background:var(--milk);margin:4px -16px 12px;padding:8px 16px;border-bottom:1.5px solid var(--line)}
+.cattabs-in{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cattabs-in::-webkit-scrollbar{display:none}
+@media(min-width:640px){.cattabs-in{justify-content:center}}
+.ctab{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);color:var(--cocoa-soft);font:700 15px/1.1 var(--font-body);white-space:nowrap;cursor:pointer}
+.ctab[aria-current="true"]{background:var(--cocoa);border-color:var(--cocoa);color:#fff}
+.ctab:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
 /* ---------- Stage 10: Home cards ---------- */
 .home{max-width:760px;margin:0 auto}
@@ -563,14 +605,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
 .chip.BULK{background:#FFF1CC;border-color:#B98A1E;color:#6B4B00}
 .sx .sub-h{margin:16px 0 8px}
 
-/* ---------- Stage 15B: Bulk order card on the Order page and the form (#/bulk) ---------- */
-.bk-card{display:flex;align-items:center;gap:14px;margin:30px 0 0;padding:16px;background:var(--blue-soft);border:1.5px solid #C5D6EE;border-radius:var(--r-card);text-decoration:none}
-.bk-card .bk-ic{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--paper);color:var(--blue-deep)}
-.bk-card .bk-ic svg.i{width:26px;height:26px}
-.bk-card .bk-tx{flex:1;min-width:0}
-.bk-card strong{display:block;font:700 20px/1.2 var(--font-display);color:var(--cocoa)}
-.bk-card .bk-d{display:block;font-size:15px;color:var(--cocoa-soft);margin-top:2px;overflow-wrap:anywhere}
-.bk-card .bk-go{flex:none;color:var(--blue-deep);transform:rotate(180deg)}
+/* ---------- Stage 15B: Bulk order form (#/bulk); Stage 16: opened from the Bulk order tab ---------- */
 .bk-info{white-space:pre-line;overflow-wrap:anywhere}
 .bk-info a{color:var(--blue-deep);font-weight:600}
 #bk-date{display:block;width:100%;min-width:0;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--paper);font-size:16px;color:var(--cocoa)}
@@ -582,6 +617,9 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
 .bk-row .lp{width:52px;height:52px;border-radius:12px;overflow:hidden;flex:none;background:var(--cream)}
 .bk-row .lp img{width:100%;height:100%;object-fit:cover}
 .bk-row .ln{flex:1;min-width:0;font:700 16px/1.25 var(--font-display);overflow-wrap:anywhere}
+.bk-min{display:block;margin-top:2px;font:600 13px/1.3 var(--font-body);color:var(--cocoa-soft)}
+.bk-cmin{flex:none;font:600 13px/1.3 var(--font-body);color:var(--cocoa-soft)}
+#bk-menu-err{white-space:pre-line}
 .bk-q{flex:none;display:flex;align-items:center;gap:6px}
 .bk-q input{width:78px;min-height:48px;padding:8px 10px;border:2px solid var(--line);border-radius:12px;background:var(--paper);font-size:17px;font-weight:700;text-align:center}
 .bk-q input:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px rgba(79,124,182,.28)}
@@ -768,6 +806,8 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     SALES_PAGE_LOGIN_FAILED: 'Wrong PIN.',
     SALES_PAGE_LOCKED: 'Too many wrong PINs. Please try again in 15 minutes.',
     SALES_PAGE_EXPIRED: 'Please enter your PIN again.',
+    COD_NOT_ALLOWED: 'You are not eligible for cash on delivery. Please choose another payment method.',   // Stage 16 (butir 3)
+    ITEM_NOTE_TOO_LONG: 'A note per item can be at most 100 characters.',                                   // Stage 16 (butir 5)
     FAILED: 'Failed, please try again.',
     NETWORK: 'Connection problem. Please check your internet and try again.'
   };
@@ -972,8 +1012,10 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       } else {
         l.flavors = p.flavors.map(function (f) { return { id: f.id, name: f.name, qty: f.qty }; });
       }
-      if (l.price !== p.price) priceChanged = true;
-      l.price = p.price; l.name = p.name; l.type = p.type; l.image_url = p.image_url || null;
+      var np = bundlePrice(p, l.flavors);                 // Stage 16: a price per item follows the contents
+      if (np === null) { removed++; return; }
+      if (l.price !== np) priceChanged = true;
+      l.price = np; l.name = p.name; l.type = p.type; l.image_url = p.image_url || null;
       keep.push(l);
     });
     cart = keep; saveCart();
@@ -1022,6 +1064,41 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
   function singleFlavor(fid) { return IDX.singles[fid]; }
   function flavorById(fid) { return IDX.flavors[fid]; }
   function catPackage(id) { return catalog && catalog.packages.filter(function (p) { return p.id === id; })[0]; }
+
+  /* ---------- Stage 16 (butir 1, K210): PICK bundle with a price per item ----------
+     The price of one bundle = the sum of the prices per item of what is inside (server: submit_order_base).
+     The card shows the range cheapest - dearest; the window shows the price once everything is chosen. */
+  function perItem(p) { return !!(p && p.price_per_item === true); }
+  function itemPrice(p, fid) {
+    var f = (p.flavors || []).filter(function (x) { return x.id === fid; })[0];
+    return f && typeof f.item_price === 'number' ? f.item_price : null;
+  }
+  // price of one bundle with these contents [{id, qty}] (null = an item without a price: not orderable)
+  function bundlePrice(p, flavors) {
+    if (!perItem(p)) return p.price;
+    var sum = 0;
+    for (var i = 0; i < flavors.length; i++) {
+      var ip = itemPrice(p, flavors[i].id);
+      if (ip === null) return null;
+      sum += ip * flavors[i].qty;
+    }
+    return sum;
+  }
+  // {lo, hi} of a bundle with a price per item: pick_count items, the same one more than once or not
+  function priceRange(p) {
+    var list = (p.flavors || []).filter(function (f) { return f.sold_out !== true && typeof f.item_price === 'number'; });
+    if (!list.length) list = (p.flavors || []).filter(function (f) { return typeof f.item_price === 'number'; });
+    var a = list.map(function (f) { return f.item_price; }).sort(function (x, y) { return x - y; }), n = p.pick_count || 0;
+    if (!a.length || !n) return { lo: 0, hi: 0 };
+    if (p.allow_same_flavor) return { lo: a[0] * n, hi: a[a.length - 1] * n };
+    var k = Math.min(n, a.length), sum = function (x) { return x.reduce(function (s, v) { return s + v; }, 0); };
+    return { lo: sum(a.slice(0, k)), hi: sum(a.slice(a.length - k)) };
+  }
+  function priceText(p) {
+    if (!perItem(p)) return rp(p.price);
+    var r = priceRange(p);
+    return r.lo === r.hi ? rp(r.lo) : '<span class="nw">' + rp(r.lo) + '</span> – <span class="nw">' + rp(r.hi) + '</span>';   // HTML (no user text)
+  }
 
   /* ---------- Stage 11B: stock (K148) and limits per customer (K149) ---------- */
   // Cookies of one menu item already in the cart: singles + inside bundles (stock counts every kind)
@@ -1182,16 +1259,21 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
         if (!(L[cf.id] >= cf.qty) || typeof price[cf.id] !== 'number') return null;
         use[cf.id] = cf.qty; cookies += cf.qty; value += cf.qty * price[cf.id];
       }
-      return cookies ? { use: use, cookies: cookies, value: value } : null;
+      return cookies ? { use: use, cookies: cookies, value: value, cost: p.price } : null;
     }
-    var allowed = p.flavors.filter(function (f) { return L[f.id] > 0 && typeof price[f.id] === 'number'; })
-      .sort(function (a, b) { return (price[b.id] - price[a.id]) || (a.id - b.id); });
-    var need = p.pick_count;
+    // Stage 16 (butir 1): a bundle with a price per item takes the items that save the most first
+    // (single price - price in the box), not the dearest; its price is the sum of what it takes.
+    var pi = perItem(p), save = function (f) { return price[f.id] - f.item_price; };
+    var allowed = p.flavors.filter(function (f) { return L[f.id] > 0 && typeof price[f.id] === 'number' && (!pi || typeof f.item_price === 'number'); })
+      .sort(pi ? function (a, b) { return (save(b) - save(a)) || (a.id - b.id); }
+               : function (a, b) { return (price[b.id] - price[a.id]) || (a.id - b.id); });
+    var need = p.pick_count, cost = 0;
     for (i = 0; i < allowed.length && need > 0; i++) {
       var f = allowed[i], take = p.allow_same_flavor ? Math.min(L[f.id], need) : 1;
       use[f.id] = take; need -= take; cookies += take; value += take * price[f.id];
+      if (pi) cost += take * f.item_price;
     }
-    return need === 0 && cookies ? { use: use, cookies: cookies, value: value } : null;
+    return need === 0 && cookies ? { use: use, cookies: cookies, value: value, cost: pi ? cost : p.price } : null;
   }
 
   function buildPlan(auto) {
@@ -1233,7 +1315,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
         if ((usedB[p.id] || 0) >= bundleAllowed(p.id)) return;
         var t = tryBundle(p, L, price);
         if (!t) return;
-        var gain = t.value - p.price;
+        var gain = t.value - t.cost;                // Stage 16: t.cost = price of this bundle with these contents
         if (gain <= 0) return;
         var per = gain / t.cookies;
         if (!best || per > best.per + 1e-9 || (Math.abs(per - best.per) < 1e-9 && t.cookies > best.t.cookies)) best = { p: p, t: t, per: per, gain: gain };
@@ -1241,7 +1323,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       if (!best) break;
       var key = best.p.id + '|' + Object.keys(best.t.use).sort().map(function (k) { return k + ':' + best.t.use[k]; }).join(',');
       if (!groups[key]) {
-        groups[key] = { pkg: best.p, qty: 0, gain: 0, flavors: Object.keys(best.t.use).map(Number).sort(function (a, b) { return a - b; }).map(function (id) {
+        groups[key] = { pkg: best.p, price: best.t.cost, qty: 0, gain: 0, flavors: Object.keys(best.t.use).map(Number).sort(function (a, b) { return a - b; }).map(function (id) {
           return { id: id, name: (flavorById(id) || info[id] || {}).name || '', qty: best.t.use[id] };
         }) };
         groupOrder.push(key);
@@ -1263,7 +1345,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       var g = groups[k], q = g.qty;
       while (q > 0) {
         var c = Math.min(q, MAX_QTY);
-        autoLines.push({ package_id: g.pkg.id, name: g.pkg.name, type: g.pkg.type, price: g.pkg.price, image_url: g.pkg.image_url || null, qty: c, flavors: g.flavors, auto: true, gain: g.gain * c / g.qty });
+        autoLines.push({ package_id: g.pkg.id, name: g.pkg.name, type: g.pkg.type, price: g.price, image_url: g.pkg.image_url || null, qty: c, flavors: g.flavors, auto: true, gain: g.gain * c / g.qty });
         q -= c;
       }
     });
@@ -1459,7 +1541,12 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
   }
   async function loadCatalog() {
     var c = await rpc('get_catalog');
-    catalog = { packages: (c && c.packages) || [], flavors: (c && c.flavors) || [], promotions: (c && c.promotions) || [],
+    // Stage 16 (butir 1, K210): PICK bundles with a price per item come in their own list; here they join the other
+    // bundles (one list, in the Layout order) with price_per_item = true and flavors[].item_price.
+    var ipb = Array.isArray(c && c.item_price_bundles) ? c.item_price_bundles.filter(function (p) {
+      return p && p.type === 'PICK' && Array.isArray(p.flavors) && p.flavors.length && p.flavors.every(function (f) { return typeof f.item_price === 'number'; });
+    }).map(function (p) { p.price_per_item = true; return p; }) : [];
+    catalog = { packages: ((c && c.packages) || []).concat(ipb), flavors: (c && c.flavors) || [], promotions: (c && c.promotions) || [],
       choice_cards: Array.isArray(c && c.choice_cards) ? c.choice_cards : [],        // Stage 11B (K140)
       frames: Array.isArray(c && c.frames) ? c.frames : [],                          // Stage 11B (K171)
       categories: Array.isArray(c && c.categories) ? c.categories : [],              // Stage 12 (K180)
@@ -1467,6 +1554,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       order_limits_on: !!(c && c.order_limits_on) };
     indexCatalog();
     renderTopBars();
+    renderTabs();                                  // Stage 16 (butir 15): the Bulk order tab needs the catalog
     return catalog;
   }
   async function refreshStore(rerender) {
@@ -1675,6 +1763,8 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
         (more > 0 ? '<span class="t more">+' + more + '</span>' : '') + '</div>';
     }
     if (!so) body += stockLabel(p.type === 'COMBO' ? comboLeft(p) : null, bundleMax(p.id));
+    // Stage 16 (butir 1): a bundle with a price per item shows its range
+    var priceHtml = '<span class="price' + (perItem(p) ? ' range' : '') + '">' + priceText(p) + '</span>';
     var action;
     if (so) action = '';
     else if (!open) action = '<span class="muted">Ordering is closed</span>';
@@ -1692,8 +1782,8 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     }
     return '<article class="card' + (fr ? ' fr' : '') + (so ? ' is-soldout' : '') + '" id="pk-' + p.id + '"' + frameStyle(fr) + '>' + frameBand(fr) +
       '<div class="pic">' + photo(p.image_url) + (p.best_seller === true ? bsLabel() : '') + (so ? '<span class="so-badge">Sold out</span>' : '') + '</div><div class="body"><h3>' + esc(p.name) + '</h3>' + body +
-      (so ? '<div class="foot"><span class="price">' + rp(p.price) + '</span></div>' + soldOutHtml()
-          : '<div class="foot"><span class="price">' + rp(p.price) + '</span>' + action + '</div>') + '</div></article>';
+      (so ? '<div class="foot">' + priceHtml + '</div>' + soldOutHtml()
+          : '<div class="foot">' + priceHtml + action + '</div>') + '</div></article>';
   }
   function refreshPackageCard(pid, focusAction) {
     var p = catPackage(pid), el = $('#pk-' + pid);
@@ -1887,37 +1977,39 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     // Stage 11B (K140): choice cards share the Singles part and its order (Layout)
     catalog.choice_cards.forEach(function (c) { if (c.options.length) singleItems.push({ c: c, pos: typeof c.single_sort === 'number' ? c.single_sort : 1000000, id: c.id + 0.5 }); });
     singleItems.sort(function (a, b) { return (a.pos - b.pos) || (a.id - b.id); });
-    // Stage 12 (K180): sub-titles per category (Bundles: Mix first, then each category; Singles: each category),
-    // only when the menu shows more than one group. One category (and no Mix) looks the same as before.
+    // Stage 16 (butir 2, revises K183): Bundles are one part on top (no sub-titles). Singles are split per category
+    // (order of Layout > Categories), with a bar of tabs that sticks below the page tabs: Bundles · Cookies · Bolu ...
+    // Tapping a tab jumps to its part; the lit tab follows the scrolling. One category = no bar (as before).
     var cl = cats(), first = cl.length ? cl[0].id : null;
     var known = function (id) { return cl.some(function (c) { return c.id === id; }) ? id : first; };
-    bundles.forEach(function (it) { it.g = !cl.length ? 'all' : it.p.category_id === null ? 'mix' : known(it.p.category_id); });
     singleItems.forEach(function (it) { it.g = !cl.length ? 'all' : known(it.c ? it.c.category_id : it.f.category_id); });
-    var groups = {};
-    bundles.concat(singleItems).forEach(function (it) { groups[it.g] = true; });
-    var grouped = Object.keys(groups).length > 1;
-    var part = function (list, keys, cell, wrap) {
-      if (!grouped) return '<div class="' + wrap + '">' + list.map(cell).join('') + '</div>';
-      return keys.map(function (k) {
-        var l = list.filter(function (it) { return String(it.g) === String(k.id); });
-        return l.length ? '<h3 class="sub-h">' + esc(k.name) + '</h3><div class="' + wrap + '">' + l.map(cell).join('') + '</div>' : '';
-      }).join('');
-    };
+    var sgroups = !cl.length ? [] : cl.filter(function (c) { return singleItems.some(function (it) { return it.g === c.id; }); });
+    var grouped = sgroups.length > 1;
     var html = '<h1>' + (open ? (grouped ? 'Choose your order' : 'Choose your cookies') : 'Our menu') + '</h1>' + manualBannerHtml() + statusNotice() + allergyNotice();
+    if (grouped) {
+      var tabs = (bundles.length ? [['sec-bundles', 'Bundles']] : []).concat(sgroups.map(function (c) { return ['sec-cat-' + c.id, c.name]; }));
+      html += '<nav class="cattabs" id="cattabs" aria-label="Menu sections"><div class="cattabs-in">' + tabs.map(function (t, i) {
+        return '<button type="button" class="ctab" data-action="cat-jump" data-to="' + t[0] + '"' + (i === 0 ? ' aria-current="true"' : '') + '>' + esc(t[1]) + '</button>';
+      }).join('') + '</div></nav>';
+    }
     // bundles always first, singles below (the order inside each part is set in the admin Layout screen)
     if (bundles.length) {
-      html += '<h2>Bundles</h2>' + part(bundles, [{ id: 'mix', name: 'Mix' }].concat(cl), function (it) { return packageCard(it.p, open); }, 'grid');
+      html += '<section class="msec" id="sec-bundles"><h2>Bundles</h2><div class="grid">' + bundles.map(function (it) { return packageCard(it.p, open); }).join('') + '</div></section>';
     }
     if (singleItems.length) {
-      html += '<h2>Singles</h2><p class="muted sec-note">' + (grouped ? 'Singles' : 'Single cookies') + ' can be ordered one at a time. Bundle prices are applied automatically when they save you money.</p>' +
-        part(singleItems, cl, function (it) { return it.c ? choiceCardHtml(it.c, open) : singleRowHtml(it.f, open); }, 'singles');
+      var cell = function (it) { return it.c ? choiceCardHtml(it.c, open) : singleRowHtml(it.f, open); };
+      var shead = '<h2>Singles</h2><p class="muted sec-note">' + (grouped ? 'Singles' : 'Single cookies') + ' can be ordered one at a time. Bundle prices are applied automatically when they save you money.</p>';
+      html += !grouped ? shead + '<div class="singles">' + singleItems.map(cell).join('') + '</div>'
+        : sgroups.map(function (c, i) {             // the first category part also holds the "Singles" title
+            return '<section class="msec" id="sec-cat-' + c.id + '">' + (i === 0 ? shead : '') + '<h3 class="sub-h">' + esc(c.name) + '</h3><div class="singles">' +
+              singleItems.filter(function (it) { return it.g === c.id; }).map(cell).join('') + '</div></section>';
+          }).join('');
     }
     if (!bundles.length && !singleItems.length) {
       html += '<div class="empty"><p class="muted">No packages are available right now. Please check back soon.</p></div>';
     }
-    html += '<div id="bulkSlot"></div>';            // Stage 15B: "Bulk order" card below the menu
     setApp(html);
-    renderBulkSlot();
+    catTabsSetup();
     fitBands($('#app'));
     if (jumpTo) {                    // Stage 10: "Order" on a Home best seller opens the menu at that item
       var target = $('#' + jumpTo);
@@ -1930,19 +2022,78 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     }
   }
 
+  /* ---------- Stage 16 (butir 2): tabs of the menu parts ---------- */
+  var catScrollBusy = false, catJumpUntil = 0;
+  // height of the page tabs (Home / Order / ...) when they are shown: the menu tabs stick right below them
+  function stickyTop() { var t = $('#tabs'); return t && !t.hidden ? t.offsetHeight : 0; }
+  function catTabsSetup() {
+    var bar = $('#cattabs');
+    if (!bar) return;
+    document.documentElement.style.setProperty('--tabs-h', stickyTop() + 'px');
+    catTabsTrack();
+  }
+  function catLight(id, scrollBar) {
+    var bar = $('#cattabs'); if (!bar) return;
+    var on = null;
+    $$('.ctab', bar).forEach(function (b) {
+      var me = b.getAttribute('data-to') === id;
+      if (me) { b.setAttribute('aria-current', 'true'); on = b; } else b.removeAttribute('aria-current');
+    });
+    var inner = $('.cattabs-in', bar);
+    if (scrollBar && on && inner && inner.scrollWidth > inner.clientWidth) {
+      var want = on.offsetLeft - (inner.clientWidth - on.offsetWidth) / 2;
+      try { inner.scrollTo({ left: want, behavior: 'smooth' }); } catch (e) { inner.scrollLeft = want; }
+    }
+  }
+  // the part whose top has passed the bottom of the sticky bars is the lit one
+  function catTabsTrack() {
+    var bar = $('#cattabs');
+    if (!bar || Date.now() < catJumpUntil) return;
+    var line = stickyTop() + bar.offsetHeight + 24, cur = null;
+    $$('.ctab', bar).forEach(function (b) {
+      var sec = document.getElementById(b.getAttribute('data-to'));
+      if (sec && sec.getBoundingClientRect().top <= line) cur = b.getAttribute('data-to');
+    });
+    var firstTab = $('.ctab', bar);
+    if (!cur && firstTab) cur = firstTab.getAttribute('data-to');
+    // at the very bottom of the page the last part is lit (it may be too short to reach the line)
+    if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 4) {
+      var all = $$('.ctab', bar); if (all.length) cur = all[all.length - 1].getAttribute('data-to');
+    }
+    var now = $('.ctab[aria-current="true"]', bar);
+    if (!now || now.getAttribute('data-to') !== cur) catLight(cur, true);
+  }
+  function catJump(id) {
+    var sec = document.getElementById(id), bar = $('#cattabs');
+    if (!sec || !bar) return;
+    catLight(id, true);
+    var y = sec.getBoundingClientRect().top + window.scrollY - stickyTop() - bar.offsetHeight - 8;
+    var smooth = flyOk();
+    catJumpUntil = Date.now() + (smooth ? 900 : 100);
+    try { window.scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'auto' }); } catch (e) { window.scrollTo(0, Math.max(0, y)); }
+  }
+  window.addEventListener('scroll', function () {
+    if (catScrollBusy || !$('#cattabs')) return;
+    catScrollBusy = true;
+    requestAnimationFrame(function () { catScrollBusy = false; catTabsTrack(); });
+  }, { passive: true });
+  window.addEventListener('resize', function () { if ($('#cattabs')) catTabsSetup(); });
+
   /* ---------- Flavor picker ---------- */
   function openPicker(pkgId) {
     var p = catalog && catalog.packages.filter(function (x) { return x.id === pkgId; })[0];
     if (!p || !canOrder() || p.sold_out) return;
-    picker = { pkg: p, counts: {}, seq: [], qty: 1, opener: document.activeElement };
+    picker = { pkg: p, counts: {}, seq: [], qty: 1, opener: document.activeElement, flying: {} };
     var many = p.pick_count > 12;
+    // Stage 16 (butir 6): with a pick icon in this bundle, the slots of the top row are bigger squares (same size for all)
+    var icons = p.flavors.some(function (f) { return pickIcon(f.id); });
     var html = '<div class="overlay" id="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pk-title">' +
       '<div class="sheet-head"><div><h2 id="pk-title">' + esc(p.name) + '</h2><p class="muted" style="margin:2px 0 0">' + esc(pickRule(p)) + '</p></div>' +
       '<button class="xbtn" type="button" data-action="pk-close" aria-label="Close">' + icon('x') + '</button></div>' +
       '<div class="boxbar"><div class="count" id="pk-count" aria-live="polite"></div>' +
-      (many ? '<div class="meter" aria-hidden="true"><i id="pk-meter"></i></div>' : '<div class="slots" id="pk-slots" aria-hidden="true"></div>') + '</div>' +
+      (many ? '<div class="meter" aria-hidden="true"><i id="pk-meter"></i></div>' : '<div class="slots' + (icons ? ' big' : '') + '" id="pk-slots" aria-hidden="true"></div>') + '</div>' +
       '<div class="tiles" id="pk-tiles">' + p.flavors.map(function (f) { return tileHtml(p, f); }).join('') + '</div>' +
-      '<div class="sheet-foot"><div class="row"><span>Price</span><span class="price" id="pk-price">' + rp(p.price) + '</span></div>' +
+      '<div class="sheet-foot"><div class="row"><span>Price</span><span class="price" id="pk-price">' + (perItem(p) ? '' : rp(p.price)) + '</span></div>' +
       '<div class="pk-qty"><span id="pk-qty-label">How many of this bundle</span><div class="qty" role="group" aria-labelledby="pk-qty-label">' +      // Stage 11B (K142)
       '<button class="qbtn" type="button" data-action="pk-qty-dec" aria-label="One bundle less">' + icon('minus') + '</button>' +
       '<output id="pk-qty">1</output>' +
@@ -1985,7 +2136,9 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       for (var i = 0; i < n; i++) {
         var fid = picker.seq[i];
         var f = fid != null ? p.flavors.filter(function (x) { return x.id === fid; })[0] : null;
-        out += '<span class="slot' + (f ? ' full' : '') + '">' + (f ? photo(f.image_url) : '') + '</span>';
+        var ic = f ? pickIcon(fid) : '';
+        out += '<span class="slot' + (f ? ' full' : '') + (ic ? ' icon' : '') + (f && picker.flying[i] ? ' wait' : '') + '" data-i="' + i + '">' +
+          (ic ? '<img src="' + esc(ic) + '" alt="" decoding="async" data-photo>' : f ? photo(f.image_url) : '') + '</span>';
       }
       slots.innerHTML = out;
     }
@@ -2007,7 +2160,12 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     var qd = $('[data-action="pk-qty-dec"]'), qi = $('[data-action="pk-qty-inc"]');
     if (qd) qd.disabled = q <= 1;
     if (qi) qi.disabled = q >= pickerMaxQty();
-    var pr = $('#pk-price'); if (pr) pr.textContent = rp(p.price * q);
+    var pr = $('#pk-price');
+    if (pr) {                                   // Stage 16: a price per item shows only once everything is chosen
+      if (!perItem(p)) pr.textContent = rp(p.price * q);
+      else if (full) { pr.textContent = rp(bundlePrice(p, pickerFlavors()) * q); pr.classList.remove('wait'); }
+      else { pr.textContent = 'Choose all items first'; pr.classList.add('wait'); }
+    }
     var btn = $('#pk-confirm');
     btn.disabled = !full;
     var left = n - total;
@@ -2035,6 +2193,10 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     picker.qty = q;
     updatePicker();
   }
+  function pickerFlavors() {
+    var p = picker.pkg;
+    return p.flavors.filter(function (f) { return picker.counts[f.id] > 0; }).map(function (f) { return { id: f.id, name: f.name, qty: picker.counts[f.id] }; });
+  }
   function pickerAdd(fid) {
     var p = picker.pkg;
     if (pickerTotal() >= p.pick_count) return;
@@ -2046,28 +2208,99 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     }
     picker.counts[fid] = (picker.counts[fid] || 0) + 1;
     picker.seq.push(fid);
+    var at = picker.seq.length - 1, go = flyOk() && !!$('#pk-slots');
+    if (go) picker.flying[at] = true;
     updatePicker();
+    if (go) flyIn(fid, at);
   }
   function pickerSub(fid) {
     if (!picker.counts[fid]) return;
     picker.counts[fid]--;
     var i = picker.seq.lastIndexOf(fid);
-    if (i >= 0) picker.seq.splice(i, 1);
+    if (i >= 0) {
+      flyOut(i);
+      picker.seq.splice(i, 1);
+      var fl = {};                                 // slots after it move one place to the left
+      Object.keys(picker.flying).forEach(function (k) { k = Number(k); if (k < i) fl[k] = true; else if (k > i) fl[k - 1] = true; });
+      picker.flying = fl;
+    }
     updatePicker();
   }
   function pickerConfirm() {
     var p = picker.pkg;
     if (pickerTotal() !== p.pick_count) return;
-    var flavors = p.flavors.filter(function (f) { return picker.counts[f.id] > 0; })
-      .map(function (f) { return { id: f.id, name: f.name, qty: picker.counts[f.id] }; });
+    var flavors = pickerFlavors();
     var room = bundleRoom(p, flavors, picker.qty);
     if (!room.ok) { roomToast(room, p); return; }
-    var ok = addToCart({ package_id: p.id, name: p.name, type: 'PICK', price: p.price, image_url: p.image_url || null, flavors: flavors }, picker.qty);
+    var price = bundlePrice(p, flavors);
+    if (price === null) return;
+    var ok = addToCart({ package_id: p.id, name: p.name, type: 'PICK', price: price, image_url: p.image_url || null, flavors: flavors }, picker.qty);
     closePicker();
     if (ok) { toast('Added to your order'); renderCartBar(); }
   }
+  /* ---------- Stage 16 (butir 6): pick icons and the flying animation in the top row ----------
+     A menu item with a pick icon (transparent PNG, any shape) shows it whole in a square slot, without the circle.
+     Without an icon the round photo is used as before. Every item flies from its tile to its slot and bounces;
+     a removed item shrinks away. No animation with "reduce motion". */
+  function pickIcon(fid) {
+    var f = flavorById(fid);
+    var u = f && typeof f.pick_icon_url === 'string' ? f.pick_icon_url.trim() : '';
+    return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : '';
+  }
+  function flyOk() {
+    try { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof Element.prototype.animate === 'function'; } catch (e) { return false; }
+  }
+  function slotEl(i) { return $('#pk-slots .slot[data-i="' + i + '"]'); }
+  function landed(i) {
+    if (!picker) return;
+    delete picker.flying[i];
+    var s = slotEl(i);
+    if (!s || !s.classList.contains('full')) return;
+    s.classList.remove('wait', 'pop'); void s.offsetWidth; s.classList.add('pop');
+  }
+  function flyIn(fid, i) {
+    var tile = $('#pk-tiles .tile[data-fid="' + fid + '"] .shot'), s = slotEl(i);
+    if (!tile || !s) { landed(i); return; }
+    var a = tile.getBoundingClientRect(), b = s.getBoundingClientRect();
+    if (!a.width || !b.width) { landed(i); return; }
+    var ic = pickIcon(fid), f = flavorById(fid) || {};
+    var g = document.createElement('div');
+    g.className = 'flyer' + (ic ? ' icon' : '');
+    g.innerHTML = ic ? '<img src="' + esc(ic) + '" alt="">' : photo(f.image_url);
+    var size = Math.min(a.width, a.height, 120);
+    g.style.cssText = 'left:' + (a.left + (a.width - size) / 2) + 'px;top:' + (a.top + (a.height - size) / 2) + 'px;width:' + size + 'px;height:' + size + 'px';
+    document.body.appendChild(g);
+    var dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2), k = b.width / size;
+    var done = false, end = function () { if (done) return; done = true; g.remove(); landed(i); };
+    try {
+      var an = g.animate([
+        { transform: 'translate(0,0) scale(1)', opacity: 0.95 },
+        { transform: 'translate(' + dx * 0.5 + 'px,' + (dy * 0.5 - 40) + 'px) scale(' + (0.5 + k / 2) + ')', opacity: 1, offset: 0.55 },
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')', opacity: 1 }
+      ], { duration: 420, easing: 'cubic-bezier(.35,.1,.3,1)' });
+      an.onfinish = end; an.oncancel = end;
+    } catch (e) { end(); }
+    setTimeout(end, 900);
+  }
+  function flyOut(i) {
+    if (!flyOk()) return;
+    var s = slotEl(i);
+    if (!s || !s.classList.contains('full')) return;
+    var b = s.getBoundingClientRect();
+    var g = document.createElement('div');
+    g.className = 'flyer out' + (s.classList.contains('icon') ? ' icon' : '');
+    g.innerHTML = s.innerHTML;
+    g.style.cssText = 'left:' + b.left + 'px;top:' + b.top + 'px;width:' + b.width + 'px;height:' + b.height + 'px';
+    document.body.appendChild(g);
+    try {
+      var an = g.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(0.1)', opacity: 0 }], { duration: 220, easing: 'ease-in' });
+      an.onfinish = function () { g.remove(); }; an.oncancel = function () { g.remove(); };
+    } catch (e) { g.remove(); }
+    setTimeout(function () { g.remove(); }, 600);
+  }
   function closePicker() {
     if (!picker) return;
+    $$('.flyer').forEach(function (g) { g.remove(); });
     var opener = picker.opener;
     picker = null;
     $('#modal-root').innerHTML = '';
@@ -2168,10 +2401,53 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
   function pmHtml() {
     var list = activeMethods();
     return list.map(function (m) {
-      var t = PM_TEXT[m]();
-      return '<label><input type="radio" name="pm" value="' + m + '"' + (list.length === 1 ? ' checked' : '') + '><span><strong>' + esc(t[0]) + '</strong><span class="sub">' + esc(t[1]) + '</span></span></label>';
+      var t = PM_TEXT[m](), off = m === 'CASH_COD' && codBlocked();
+      if (off) t[1] = codWhy();
+      return '<label' + (off ? ' class="off" id="pm-cod"' : m === 'CASH_COD' ? ' id="pm-cod"' : '') + '><input type="radio" name="pm" value="' + m + '"' +
+        (list.length === 1 && !off ? ' checked' : '') + (off ? ' disabled' : '') + '><span><strong>' + esc(t[0]) + '</strong><span class="sub">' + esc(t[1]) + '</span></span></label>';
     }).join('');
   }
+
+  /* ---------- Stage 16 (butir 3, K211): cash on delivery only for known customers ----------
+     When the owner turns on "COD only for tagged customers", COD stays visible but grey until the WhatsApp number is
+     checked (get_cod_status). The server checks again at Place order (COD_NOT_ALLOWED). Manual order mode: always allowed. */
+  var cod = { wa: null, allowed: null, at: 0 }, codTimer = null;
+  function codRestricted() { return !!(store && store.cod_tagged_only === true) && !manualOn(); }
+  function codBlocked() {
+    if (!codRestricted()) return false;
+    var n = normalizeWa(draftWa());
+    return !(n && cod.wa === n && cod.allowed === true);
+  }
+  function codWhy() {
+    var n = normalizeWa(draftWa());
+    if (!n) return 'Enter your WhatsApp number to check cash on delivery.';
+    if (cod.wa === n && cod.allowed === false) return 'You are not eligible for cash on delivery.';
+    return 'Checking cash on delivery…';
+  }
+  function renderPm() {
+    var box = $('#pm');
+    if (!box) return;
+    var was = ($('input[name="pm"]:checked', box) || {}).value || '';
+    box.innerHTML = pmHtml();
+    var r = was ? $('input[name="pm"][value="' + was + '"]', box) : null;
+    if (r && !r.disabled) r.checked = true;
+    else if (was === 'CASH_COD') saveDraft();         // COD was chosen but this number may not use it
+  }
+  async function codCheck() {
+    if (!codRestricted() || !$('#pm')) { renderPm(); return; }
+    var n = normalizeWa(draftWa());
+    if (!n || (cod.wa === n && cod.allowed !== null && Date.now() - cod.at < 60000)) { renderPm(); return; }
+    cod = { wa: n, allowed: null, at: 0 };
+    renderPm();
+    var r = null;
+    try { r = await rpc('get_cod_status', { p_wa: n }); } catch (e) { r = null; }
+    if (cod.wa !== n) return;                          // the number changed meanwhile
+    // no answer: COD stays open and the server decides at Place order
+    cod = { wa: n, allowed: !r || r.cod_tagged_only === false || r.allowed !== false, at: Date.now() };
+    if (r && r.cod_tagged_only === false && store) store.cod_tagged_only = false;
+    renderPm();
+  }
+  function codCheckSoon() { clearTimeout(codTimer); codTimer = setTimeout(codCheck, 450); }
   function viewCheckout(priceChanged) {
     var back = '';       // the "Menu" button in the page header takes the buyer back (F10)
     if (!canOrder()) {
@@ -2184,7 +2460,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     }
     var html = back + '<div class="narrow"><h1>Your order</h1>' + manualBannerHtml() +
       (priceChanged ? '<div class="notice allergy">' + icon('info') + '<div>Prices have been updated by the store.</div></div>' : '') +
-      '<div class="panel"><div id="co-lines"></div><div class="totals" id="co-totals"></div></div><div id="co-limits"></div>' +
+      '<div class="panel"><div id="co-lines"></div><div class="totals" id="co-totals"></div></div><div id="co-inotes"></div><div id="co-limits"></div>' +
       '<form id="co-form" novalidate>' +
       '<div class="panel"><h3 style="margin-bottom:12px">Your details</h3>' +
       '<div class="field"><label for="f-name">Your name</label><input type="text" id="f-name" name="name" autocomplete="name" maxlength="60" aria-describedby="err-name"><p class="err" id="err-name" hidden></p></div>' +
@@ -2201,14 +2477,25 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       '<button class="btn big block" type="submit" id="co-submit">Place order</button>' +
       '<p class="hint muted" style="margin-top:10px;font-size:14px">Your final total, including the unique code for bank transfer and QRIS, is shown after you place the order.</p>' +
       '</form></div>';
+    inotes = inotesLoad(); inotesSig = '';
     setApp(html);
     renderCheckoutLines();
     restoreDraft();
+    if (codRestricted()) {                        // Stage 16: a COD saved in the draft waits for the check
+      var dr = null; try { dr = JSON.parse(lsGet(draftKey()) || 'null'); } catch (e) { dr = null; }
+      codWanted = !!(dr && dr.pm === 'CASH_COD');
+      codCheck().then(function () {
+        var rc = $('input[name="pm"][value="CASH_COD"]');
+        if (codWanted && rc && !rc.disabled && !$('input[name="pm"]:checked')) { rc.checked = true; saveDraft(); }
+        codWanted = false;
+      });
+    }
   }
+  var codWanted = false;
   function saveDraft() {
     var n = $('#f-name'), w = $('#f-wa'), pm = $('input[name="pm"]:checked'), nt = $('#f-note');
     if (!n || !w) return;
-    var dr = { name: n.value, wa: w.value, pm: pm ? pm.value : '', note: nt ? nt.value : '' };
+    var dr = { name: n.value, wa: w.value, pm: pm ? pm.value : (codWanted ? 'CASH_COD' : ''), note: nt ? nt.value : '', itemNotes: inotes };
     if (manual) dr.sales = ($('#f-sales') || {}).value || '';
     lsSet(draftKey(), JSON.stringify(dr));
   }
@@ -2217,7 +2504,8 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     var d = null;
     if (manual) { lsDel(MANUAL_DRAFT_KEY); return; }      // manual order: the next order starts empty
     try { d = JSON.parse(lsGet(DRAFT_KEY) || 'null'); } catch (e) { d = null; }
-    if (d && d.note) { d.note = ''; lsSet(DRAFT_KEY, JSON.stringify(d)); }
+    if (d && (d.note || d.itemNotes)) { d.note = ''; delete d.itemNotes; lsSet(DRAFT_KEY, JSON.stringify(d)); }
+    inotes = {};
   }
   function noteCount() {
     var nt = $('#f-note'), c = $('#note-count');
@@ -2247,7 +2535,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     var n = $('#f-name'), w = $('#f-wa');
     if (n && d.name) n.value = String(d.name).slice(0, 60);
     if (w && d.wa) w.value = String(d.wa).slice(0, 20);
-    if (d.pm) { var r = $('input[name="pm"][value="' + String(d.pm).replace(/[^A-Z_]/g, '') + '"]'); if (r) r.checked = true; }
+    if (d.pm) { var r = $('input[name="pm"][value="' + String(d.pm).replace(/[^A-Z_]/g, '') + '"]'); if (r && !r.disabled) r.checked = true; }
     var nt = $('#f-note');
     if (nt && d.note) { nt.value = String(d.note).slice(0, MAX_NOTE); noteCount(); }
     var fs = $('#f-sales');
@@ -2268,7 +2556,70 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       (vc && vc.free ? '<div class="r save"><span>Voucher ' + esc(v.code) + '</span><span>Free item</span></div>' : '') +
       '<div class="r"><span>Subtotal (estimate)</span><span>' + rp(plan.total - (vc ? vc.disc : 0)) + '</span></div>' + offersHtml(shown);
     var ln = $('#co-limits'); if (ln) ln.innerHTML = limitNotesHtml();
+    renderItemNotes();
     renderVoucherPanel(false);
+  }
+
+  /* ---------- Stage 16 (butir 5, K217): a note per menu item from the buyer ----------
+     One note per menu item (not per line): it counts for every piece of it in the order (singles, inside bundles,
+     choice cards). Only when the owner turns on "Notes per item". Kept on this phone with the other details until the
+     order is placed. */
+  var MAX_INOTE = 100, inotes = {}, inotesSig = '';
+  function inotesOn() { return !!(store && store.item_notes_on === true); }
+  function inotesLoad() {
+    var d = null;
+    try { d = JSON.parse(lsGet(draftKey()) || 'null'); } catch (e) { d = null; }
+    var o = d && d.itemNotes && typeof d.itemNotes === 'object' && !Array.isArray(d.itemNotes) ? d.itemNotes : {}, out = {};
+    Object.keys(o).forEach(function (k) { if (/^[0-9]{1,9}$/.test(k) && typeof o[k] === 'string') out[k] = o[k].slice(0, MAX_INOTE); });
+    return out;
+  }
+  // the menu items of the cart, in the order they first appear
+  function cartMenus() {
+    var out = [], seen = {};
+    var add = function (id, name) { if (!seen[id]) { seen[id] = true; var f = flavorById(id); out.push({ id: id, name: (f && f.name) || name || '' }); } };
+    cart.forEach(function (l) {
+      if (l.type === 'SINGLE') add(l.flavor_id, l.name);
+      else (l.flavors || []).forEach(function (f) { add(f.id, f.name); });
+    });
+    return out;
+  }
+  function renderItemNotes() {
+    var box = $('#co-inotes');
+    if (!box) return;
+    if (!inotesOn()) { if (box.innerHTML) box.innerHTML = ''; inotesSig = ''; return; }
+    var list = cartMenus(), sig = list.map(function (m) { return m.id + ':' + m.name; }).join('|');
+    if (sig === inotesSig) return;                 // the same menu items: keep what the buyer is typing
+    inotesSig = sig;
+    var det = $('#inotes'), wasOpen = det ? det.open : false;
+    var filled = list.filter(function (m) { return String(inotes[m.id] || '').trim(); }).length;
+    box.innerHTML = '<details class="panel inotes" id="inotes"' + (wasOpen || filled ? ' open' : '') + '><summary><span>Notes per item (optional)</span>' +
+      '<span class="inotes-n" id="inotes-n"' + (filled ? '' : ' hidden') + '>' + filled + '</span></summary>' +
+      '<p class="hint">A note for a menu item counts for every piece of it in this order. Up to ' + MAX_INOTE + ' characters each.</p>' +
+      list.map(function (m) {
+        return '<div class="field"><label for="in-' + m.id + '">' + esc(m.name) + '</label><input type="text" id="in-' + m.id + '" data-inote="' + m.id + '" maxlength="' + MAX_INOTE +
+          '" autocomplete="off" placeholder="e.g. less sweet" value="' + esc(String(inotes[m.id] || '').slice(0, MAX_INOTE)) + '"></div>';
+      }).join('') + '<p class="err" id="err-inotes" role="alert" hidden></p></details>';
+  }
+  function inotesCount() {
+    var n = cartMenus().filter(function (m) { return String(inotes[m.id] || '').trim(); }).length, el = $('#inotes-n');
+    if (el) { el.textContent = n; el.hidden = !n; }
+  }
+  // what is sent with the order: [{flavor_id, note}] of the menu items in the cart (null = nothing)
+  function itemNotesArg() {
+    if (!inotesOn()) return null;
+    var out = cartMenus().map(function (m) { return { flavor_id: m.id, note: String(inotes[m.id] || '').replace(/\s+/g, ' ').trim().slice(0, MAX_INOTE) }; })
+      .filter(function (x) { return x.note; });
+    return out.length ? out : null;
+  }
+  // the notes on the receipt / tracking page: [{flavor_id, name, note}] from the server
+  function itemNotesOf(d) {
+    return d && Array.isArray(d.item_notes) ? d.item_notes.filter(function (x) { return x && typeof x.note === 'string' && x.note.trim(); }) : [];
+  }
+  function itemNotesHtml(d) {
+    var l = itemNotesOf(d);
+    return l.length ? '<div class="inotes-v" id="item-notes"><strong>Notes per item</strong>' + l.map(function (x) {
+      return '<p><b>' + esc(x.name || '') + '</b> ' + esc(x.note) + '</p>';
+    }).join('') + '</div>' : '';
   }
 
   /* ---------- Voucher (F12): the server decides; this only shows what to expect ---------- */
@@ -2426,11 +2777,13 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       var args = { p_name: name, p_wa: wa, p_method: pmEl.value, p_items: items, p_website: $('#f-website').value,
         p_voucher: vc ? voucher.data.code : null, p_sales: salesCode() };
       if (note) args.p_note = note;          // Stage 9: only sent when the buyer wrote a note
+      var inArg = itemNotesArg();            // Stage 16 (butir 5): only sent when there are notes
+      if (inArg) args.p_item_notes = inArg;
       var r;
       if (manual) {                           // Stage 11C: manual order with the owner's key (never the sales link of this phone)
         r = await rpc('manual_order_submit', { p_key: manual.key, p_name: name, p_wa: wa, p_method: pmEl.value, p_items: items,
           p_website: $('#f-website').value, p_voucher: args.p_voucher, p_note: note || null,
-          p_sales_id: fSales.value === 'none' ? null : Number(fSales.value) });
+          p_sales_id: fSales.value === 'none' ? null : Number(fSales.value), p_item_notes: inArg });
       } else {
         r = await rpc('submit_order', args);
       }
@@ -2502,6 +2855,20 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
         if (eb2) { eb2.textContent = msg + ' Please check your order and press Place order again.'; eb2.hidden = false; eb2.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
         return;
       }
+      if (c === 'ITEM_NOTE_TOO_LONG') {
+        var dn = $('#inotes'); if (dn) dn.open = true;
+        setErr('err-inotes', errText(c));
+        var de = $('#err-inotes'); if (de) de.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        return;
+      }
+      if (c === 'COD_NOT_ALLOWED') {                 // Stage 16 (butir 3): the order was NOT saved
+        var cw = normalizeWa(wa);
+        cod = { wa: cw, allowed: false, at: Date.now() };
+        renderPm();
+        setErr('err-pm', errText(c));
+        var pmb = $('#pm'); if (pmb) pmb.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        return;
+      }
       if (c === 'NOTE_TOO_LONG') { setErr('err-note', errText(c)); var fn = $('#f-note'); if (fn) { fn.focus(); fn.scrollIntoView({ block: 'center', behavior: 'smooth' }); } return; }
       if (eb) { eb.textContent = errText(c); eb.hidden = false; eb.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
     }
@@ -2510,12 +2877,211 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
   /* ======================================================================
      Payment instructions (used on receipt and tracking)
      ====================================================================== */
+  /* ---------- Stage 16 (butir 4): QR code maker (byte mode, error correction M), no outside library ---------- */
+  var QR_ECC = [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28];
+  var QR_BLOCKS = [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49];
+  function qrRawModules(v) {
+    var r = (16 * v + 128) * v + 64;
+    if (v >= 2) { var na = Math.floor(v / 7) + 2; r -= (25 * na - 10) * na - 55; if (v >= 7) r -= 36; }
+    return r;
+  }
+  function qrDataCodewords(v) { return Math.floor(qrRawModules(v) / 8) - QR_ECC[v] * QR_BLOCKS[v]; }
+  function qrMul(x, y) {                 // multiply in GF(2^8) modulo 0x11D
+    var z = 0;
+    for (var i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; }
+    return z & 0xFF;
+  }
+  function qrRsDivisor(deg) {
+    var r = []; for (var i = 0; i < deg - 1; i++) r.push(0); r.push(1);
+    var root = 1;
+    for (var k = 0; k < deg; k++) {
+      for (var j = 0; j < r.length; j++) { r[j] = qrMul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; }
+      root = qrMul(root, 2);
+    }
+    return r;
+  }
+  function qrRsRemainder(data, div) {
+    var r = div.map(function () { return 0; });
+    data.forEach(function (b) {
+      var f = b ^ r.shift(); r.push(0);
+      div.forEach(function (c, i) { r[i] ^= qrMul(c, f); });
+    });
+    return r;
+  }
+  function qrAlign(v, size) {
+    if (v === 1) return [];
+    var na = Math.floor(v / 7) + 2, step = v === 32 ? 26 : Math.ceil((v * 4 + 4) / (na * 2 - 2)) * 2, out = [6];
+    for (var p = size - 7; out.length < na; p -= step) out.splice(1, 0, p);
+    return out;
+  }
+  // text (ASCII / UTF-8) -> array of rows of true (dark) / false, or null when too long
+  function qrMatrix(text) {
+    var bytes = []; var u = unescape(encodeURIComponent(String(text)));
+    for (var i = 0; i < u.length; i++) bytes.push(u.charCodeAt(i));
+    var v = 1;
+    for (; v <= 40; v++) { if (4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= qrDataCodewords(v) * 8) break; }
+    if (v > 40) return null;
+    var bits = [], put = function (val, n) { for (var k = n - 1; k >= 0; k--) bits.push((val >>> k) & 1); };
+    put(4, 4); put(bytes.length, v < 10 ? 8 : 16); bytes.forEach(function (b) { put(b, 8); });
+    var cap = qrDataCodewords(v) * 8;
+    put(0, Math.min(4, cap - bits.length));
+    put(0, (8 - bits.length % 8) % 8);
+    for (var pad = 0xEC; bits.length < cap; pad ^= 0xEC ^ 0x11) put(pad, 8);
+    var data = []; for (i = 0; i < bits.length; i += 8) { var by = 0; for (var k = 0; k < 8; k++) by = (by << 1) | bits[i + k]; data.push(by); }
+    // error correction blocks, interleaved
+    var nb = QR_BLOCKS[v], ecl = QR_ECC[v], raw = Math.floor(qrRawModules(v) / 8), nShort = nb - raw % nb, shortLen = Math.floor(raw / nb);
+    var blocks = [], div = qrRsDivisor(ecl);
+    for (i = 0, k = 0; i < nb; i++) {
+      var dat = data.slice(k, k + shortLen - ecl + (i < nShort ? 0 : 1)); k += dat.length;
+      var ecc = qrRsRemainder(dat, div);
+      if (i < nShort) dat.push(0);
+      blocks.push(dat.concat(ecc));
+    }
+    var cw = [];
+    for (i = 0; i < blocks[0].length; i++) blocks.forEach(function (b, j) { if (i !== shortLen - ecl || j >= nShort) cw.push(b[i]); });
+    // modules
+    var size = v * 4 + 17, m = [], fn = [];
+    for (i = 0; i < size; i++) { m.push([]); fn.push([]); for (k = 0; k < size; k++) { m[i].push(false); fn[i].push(false); } }
+    var set = function (x, y, d) { m[y][x] = d; fn[y][x] = true; };
+    for (i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    var finder = function (x, y) {
+      for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+        var d = Math.max(Math.abs(dx), Math.abs(dy)), xx = x + dx, yy = y + dy;
+        if (xx >= 0 && xx < size && yy >= 0 && yy < size) set(xx, yy, d !== 2 && d !== 4);
+      }
+    };
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    var al = qrAlign(v, size);
+    al.forEach(function (a, ai) {
+      al.forEach(function (b, bi) {
+        if ((ai === 0 && bi === 0) || (ai === 0 && bi === al.length - 1) || (ai === al.length - 1 && bi === 0)) return;
+        for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) set(a + dx, b + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+      });
+    });
+    var drawFormat = function (mask) {
+      var d = (0 << 3) | mask, rem = d;               // level M = 0
+      for (var j = 0; j < 10; j++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      var b = ((d << 10) | rem) ^ 0x5412, bit = function (n) { return ((b >>> n) & 1) !== 0; };
+      for (j = 0; j <= 5; j++) set(8, j, bit(j));
+      set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+      for (j = 9; j < 15; j++) set(14 - j, 8, bit(j));
+      for (j = 0; j < 8; j++) set(size - 1 - j, 8, bit(j));
+      for (j = 8; j < 15; j++) set(8, size - 15 + j, bit(j));
+      set(8, size - 8, true);
+    };
+    drawFormat(0);
+    if (v >= 7) {
+      var rem = v; for (i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+      var vb = (v << 12) | rem;
+      for (i = 0; i < 18; i++) { var bt = ((vb >>> i) & 1) !== 0, a2 = size - 11 + i % 3, b2 = Math.floor(i / 3); set(a2, b2, bt); set(b2, a2, bt); }
+    }
+    // data, zigzag from the bottom right
+    var bi2 = 0;
+    for (var right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < size; vert++) {
+        for (var jj = 0; jj < 2; jj++) {
+          var x = right - jj, upward = ((right + 1) & 2) === 0, y = upward ? size - 1 - vert : vert;
+          if (!fn[y][x] && bi2 < cw.length * 8) { m[y][x] = ((cw[bi2 >>> 3] >>> (7 - (bi2 & 7))) & 1) !== 0; bi2++; }
+        }
+      }
+    }
+    var maskFn = [
+      function (x, y) { return (x + y) % 2 === 0; }, function (x, y) { return y % 2 === 0; }, function (x) { return x % 3 === 0; },
+      function (x, y) { return (x + y) % 3 === 0; }, function (x, y) { return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; },
+      function (x, y) { return x * y % 2 + x * y % 3 === 0; }, function (x, y) { return (x * y % 2 + x * y % 3) % 2 === 0; },
+      function (x, y) { return ((x + y) % 2 + x * y % 3) % 2 === 0; }];
+    var applyMask = function (mk) { for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) if (!fn[y][x] && maskFn[mk](x, y)) m[y][x] = !m[y][x]; };
+    var penalty = function () {
+      var p = 0, y, x, run, c;
+      for (var pass = 0; pass < 2; pass++) {
+        for (y = 0; y < size; y++) {
+          run = 1;
+          for (x = 1; x <= size; x++) {
+            var same = x < size && (pass ? m[x][y] === m[x - 1][y] : m[y][x] === m[y][x - 1]);
+            if (same) run++; else { if (run >= 5) p += run - 2; run = 1; }
+          }
+          var line = []; for (x = 0; x < size; x++) line.push(pass ? m[x][y] : m[y][x]);
+          var s2 = line.map(function (b) { return b ? '1' : '0'; }).join('');
+          var re = /(?=(10111010000|00001011101))/g; while (re.exec(s2)) { p += 40; re.lastIndex++; }
+        }
+      }
+      for (y = 0; y < size - 1; y++) for (x = 0; x < size - 1; x++) { c = m[y][x]; if (c === m[y][x + 1] && c === m[y + 1][x] && c === m[y + 1][x + 1]) p += 3; }
+      var dark = 0; for (y = 0; y < size; y++) for (x = 0; x < size; x++) if (m[y][x]) dark++;
+      var tot = size * size; p += (Math.ceil(Math.abs(dark * 20 - tot * 10) / tot) - 1) * 10;
+      return p;
+    };
+    var best = 0, bestP = Infinity;
+    for (var mk = 0; mk < 8; mk++) {
+      applyMask(mk); drawFormat(mk);
+      var pp = penalty();
+      if (pp < bestP) { bestP = pp; best = mk; }
+      applyMask(mk);
+    }
+    applyMask(best); drawFormat(best);
+    return m;
+  }
+  // QR matrix -> canvas (white background, quiet zone of 4 modules)
+  function qrCanvas(m, px) {
+    var n = m.length, q = 4, cv = document.createElement('canvas');
+    cv.width = cv.height = (n + 2 * q) * px;
+    var c = cv.getContext('2d');
+    c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, cv.width, cv.height);
+    c.fillStyle = '#000000';
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (m[y][x]) c.fillRect((x + q) * px, (y + q) * px, px, px);
+    return cv;
+  }
+
+  /* ---------- Stage 16 (butir 4, K214): QRIS with the amount of the order ----------
+     The shop's static QRIS code (Settings, Apply) becomes a QRIS for this order: tag 01 = 12, tag 54 = the total
+     (with the unique code), tags in rising order, CRC16-CCITT (0xFFFF, poly 0x1021) computed again. */
+  function qrisCrc(s) {
+    var crc = 0xFFFF;
+    for (var i = 0; i < s.length; i++) {
+      crc ^= (s.charCodeAt(i) & 0xFF) << 8;
+      for (var b = 0; b < 8; b++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+    }
+    return ('0000' + crc.toString(16).toUpperCase()).slice(-4);
+  }
+  function qrisWithAmount(payload, amount) {
+    var s = String(payload || '').trim(), n = Math.round(Number(amount));
+    if (!/^000201[\x20-\x7E]+6304[0-9A-Fa-f]{4}$/.test(s) || !(n > 0) || n > 9999999999) return null;
+    if (qrisCrc(s.slice(0, -4)) !== s.slice(-4).toUpperCase()) return null;
+    var tags = {}, order = [], pos = 0;
+    while (pos < s.length) {
+      var t = s.substr(pos, 2), l = s.substr(pos + 2, 2);
+      if (!/^[0-9]{2}$/.test(t) || !/^[0-9]{2}$/.test(l) || pos + 4 + Number(l) > s.length) return null;
+      if (!(t in tags)) order.push(t);
+      tags[t] = s.substr(pos + 4, Number(l));
+      pos += 4 + Number(l);
+    }
+    if (!('63' in tags) || !('00' in tags)) return null;
+    tags['01'] = '12';
+    tags['54'] = String(n);
+    if (order.indexOf('01') < 0) order.push('01');
+    if (order.indexOf('54') < 0) order.push('54');
+    var out = order.filter(function (t) { return t !== '63'; }).sort(function (a, b) { return Number(a) - Number(b); })
+      .map(function (t) { var v = tags[t]; return t + ('0' + v.length).slice(-2) + v; }).join('') + '6304';
+    return out + qrisCrc(out);
+  }
+  // the QRIS of an order with its amount (total with the unique code) as a canvas, or null (switch off / no code)
+  var qrisCache = {};
+  function qrisAmountCanvas(total, px) {
+    var s = store || {};
+    if (s.qris_amount_on !== true || typeof s.qris_payload !== 'string') return null;
+    var key = s.qris_payload + '|' + total + '|' + px;
+    if (qrisCache[key] !== undefined) return qrisCache[key];
+    var cv = null;
+    try { var pl = qrisWithAmount(s.qris_payload, total), m = pl ? qrMatrix(pl) : null; cv = m ? qrCanvas(m, px) : null; } catch (e) { cv = null; }
+    qrisCache[key] = cv;
+    return cv;
+  }
   function payBlock(method, total) {
     var s = store || {};
     if (method === 'CASH_COD') {
       return '<div class="paybox"><h3>Pay with cash</h3><p style="margin:6px 0 0">Pay in cash when you receive your order.</p></div>';
     }
-    var amount = '<div class="copyrow"><div><div class="muted" style="font-size:14px">Transfer exactly</div><div class="big">' + rp(total) + '</div></div>' +
+    var amount = '<div class="copyrow"><div><div class="muted" style="font-size:14px">' + (method === 'QRIS' ? 'Pay exactly' : 'Transfer exactly') + '</div><div class="big">' + rp(total) + '</div></div>' +
       '<button class="btn sec small" type="button" data-action="copy" data-text="' + esc(String(total)) + '" data-msg="Amount copied">' + icon('copy') + 'Copy amount</button></div>';
     if (method === 'BCA') {
       if (!s.bank_account_number) return '<div class="paybox"><h3>Pay by bank transfer</h3><p style="margin:6px 0 0">Bank details are not available yet. Please contact the shop.</p></div>';
@@ -2525,6 +3091,16 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
         (s.bank_account_holder ? '<div class="muted" style="font-size:14px">Account holder</div><div style="font-weight:700">' + esc(s.bank_account_holder) + '</div>' : '') + '</div>';
     }
     var q = safeUrl(s.qris_image_url);
+    var qa = qrisAmountCanvas(total, 8), qaUrl = '';     // Stage 16 (butir 4): QRIS with the amount of this order
+    try { qaUrl = qa ? qa.toDataURL('image/png') : ''; } catch (e) { qaUrl = ''; }
+    if (qaUrl) {
+      return '<div class="paybox" id="qris-amount"><h3>Pay with QRIS</h3><p style="margin:6px 0 0">Scan this QR code with your e-wallet or mobile banking app. ' +
+        'The amount (with the unique code) is already filled in.</p>' +
+        '<img class="qr gen" src="' + qaUrl + '" style="width:' + (Math.max(1, Math.floor(276 / (qa.width / 8))) * (qa.width / 8)) + 'px" alt="QRIS code for payment of ' + esc(rp(total)) + '">' + amount +
+        (q ? '<details class="qris-alt"><summary>Can\'t scan this QR? Use our regular QRIS</summary>' +
+          '<p>With this QR code you type the amount yourself. Pay exactly <strong>' + esc(rp(total)) + '</strong>, including the unique code.</p>' +
+          '<img class="qr" src="' + esc(q) + '" alt="Regular QRIS code of the shop" loading="lazy" data-photo></details>' : '') + '</div>';
+    }
     if (!q) return '<div class="paybox"><h3>Pay with QRIS</h3><p style="margin:6px 0 0">The QR code is not available yet. Please contact the shop.</p></div>';
     return '<div class="paybox"><h3>Pay with QRIS</h3><p style="margin:6px 0 0">Scan this QR code with your e-wallet or mobile banking app.</p>' +
       '<img class="qr" src="' + esc(q) + '" alt="QRIS code for payment" data-photo>' + amount + '</div>';
@@ -2585,7 +3161,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       (store && store.receipt_text ? '<p class="muted" style="font-size:15px">' + esc(store.receipt_text) + '</p>' : '') +
       '<hr class="sep"><dl class="kv"><dt>Name</dt><dd>' + esc(d.customer_name) + '</dd><dt>Placed on</dt><dd>' + esc(fmtDate(d.created_at)) + '</dd><dt>Payment</dt><dd>' + esc(methodLabel(d.payment_method)) + '</dd>' + voucherKvHtml(d) + '</dl>' +
       buyerNoteHtml(d) +
-      '<hr class="sep">' + itemsHtml(d.items || []) + '<hr class="sep">' + totalsHtml(d) + '</section>' +
+      '<hr class="sep">' + itemsHtml(d.items || []) + itemNotesHtml(d) + '<hr class="sep">' + totalsHtml(d) + '</section>' +
       ucNoteHtml(d.payment_method) +
       payBlock(d.payment_method, d.total) +
       rcProofBoxHtml(d) +
@@ -2649,7 +3225,8 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
   async function drawReceipt(d) {
     try { await Promise.all([document.fonts.load('800 40px "Bricolage Grotesque"'), document.fonts.load('700 24px "Bricolage Grotesque"')]); } catch (e) { /* use fallback font */ }
     var s = store || {};
-    var qrImg = d.payment_method === 'QRIS' && d.payment_status !== 'PAID' ? await loadImage(s.qris_image_url) : null;
+    var qrAmt = d.payment_method === 'QRIS' && d.payment_status !== 'PAID' ? qrisAmountCanvas(d.total, 6) : null;   // Stage 16 (butir 4)
+    var qrImg = d.payment_method === 'QRIS' && d.payment_status !== 'PAID' && !qrAmt ? await loadImage(s.qris_image_url) : null;
     // Shop logo on top of the receipt (same website, so the picture can be drawn safely).
     // logo-receipt.png has no cream border; if it is missing the header logo (logo.png) is used instead.
     var logoImg = null, logoTrimmed = false;
@@ -2740,6 +3317,12 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
         }
         gap(10);
       });
+      var inl = itemNotesOf(d);                     // Stage 16 (butir 5): notes per item, small
+      if (inl.length) {
+        txt('Notes per item', { size: 21, weight: 700, color: '#5B3F8C' });
+        inl.forEach(function (x) { txt((x.name || '') + ': ' + x.note, { size: 21, color: '#5B3F8C' }); });
+        gap(10);
+      }
       dash(); gap(14);
       if (d.voucher_code) {
         var vdisc = Number(d.voucher_discount) || 0;
@@ -2762,7 +3345,10 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
         } else if (d.payment_method === 'QRIS') {
           txt('Pay with QRIS', { size: 24, weight: 700, display: true });
           txt('Pay exactly ' + rp(d.total), { size: 24, weight: 700 });
-          if (qrImg) { var qs = 300; if (draw) ctx.drawImage(qrImg, W / 2 - qs / 2, y + 8, qs, qs); y += qs + 16; }
+          if (qrAmt) {
+            txt('The amount (with the unique code) is already in this QR code.', { size: 21, color: '#7B6450' });
+            var qmod = qrAmt.width / 6, qa = Math.max(1, Math.floor(360 / qmod)) * qmod; if (draw) { ctx.imageSmoothingEnabled = false; ctx.drawImage(qrAmt, W / 2 - qa / 2, y + 8, qa, qa); ctx.imageSmoothingEnabled = true; } y += qa + 16;
+          } else if (qrImg) { var qs = 300; if (draw) ctx.drawImage(qrImg, W / 2 - qs / 2, y + 8, qs, qs); y += qs + 16; }
         } else {
           txt('Pay in cash when you receive your order.', { size: 24 });
         }
@@ -2871,7 +3457,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       payment_method: d.payment_method, buyer_note: d.buyer_note || '', items_total: d.items_total, voucher_code: d.voucher_code, voucher_name: d.voucher_name, voucher_discount: d.voucher_discount,
       subtotal: d.subtotal, unique_code: d.unique_code, total: d.total,
       status: d.status, payment_status: d.payment_status, status_label: label(d.status), payment_label: label(d.payment_status),
-      heading: 'Order receipt',
+      heading: 'Order receipt', item_notes: d.item_notes || null,
       items: (d.items || []).map(function (i) { return { name: i.package_name, type: i.package_type, price: i.unit_price, qty: i.qty, line_total: i.line_total, flavors: i.flavors || [] }; })
     };
   }
@@ -2937,7 +3523,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       '<dt>Tracking code</dt><dd>' + esc(d.tracking_code) + '</dd><dt>Name</dt><dd>' + esc(d.customer_name) + '</dd><dt>Placed on</dt><dd>' + esc(fmtDate(d.created_at)) + '</dd>' +
       '<dt>Payment</dt><dd>' + esc(methodLabel(d.payment_method)) + '</dd>' + voucherKvHtml(d) + '</dl>' +
       buyerNoteHtml(d) +
-      '<hr class="sep">' + itemsHtml(n.items) + '<hr class="sep">' + totalsHtml(d) + '</section>' +
+      '<hr class="sep">' + itemsHtml(n.items) + itemNotesHtml(d) + '<hr class="sep">' + totalsHtml(d) + '</section>' +
       (showPay ? ucNoteHtml(d.payment_method) + payBlock(d.payment_method, d.total) : '') +
       proofBlockHtml(d) + reviewBlockHtml(d) +
       '<div class="actions"><button class="btn" type="button" data-action="dl-receipt" data-src="track">' + icon('down') + 'Download receipt (PNG)</button>' +
@@ -3112,7 +3698,8 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
      (reviews the shop chose, names hidden). If it cannot be loaded, only the Order page shows, as before.
      ====================================================================== */
   var TAB_PAGES = { home: true, faq: true, contact: true, reviews: true };
-  var TAB_LIST = [['home', 'Home', '#/home'], ['catalog', 'Order', '#/'], ['faq', 'FAQ', '#/faq'], ['contact', 'Contact', '#/contact'], ['reviews', 'Review', '#/reviews']];
+  // Stage 16 (butir 15, revises K207): Bulk order is a tab next to Order (same conditions as the old card)
+  var TAB_LIST = [['home', 'Home', '#/home'], ['catalog', 'Order', '#/'], ['bulk', 'Bulk order', '#/bulk'], ['faq', 'FAQ', '#/faq'], ['contact', 'Contact', '#/contact'], ['reviews', 'Review', '#/reviews']];
   var MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   function normSite(x) {
@@ -3128,12 +3715,13 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     if (!force && site && Date.now() - siteAt < 60000) return Promise.resolve(site);
     if (siteBusy) return siteBusy;
     siteBusy = rpc('get_site_content').then(function (x) {
-      site = normSite(x); siteAt = Date.now(); siteBusy = null; renderTabs(); renderBulkSlot(); return site;
+      site = normSite(x); siteAt = Date.now(); siteBusy = null; renderTabs(); return site;
     }, function (e) { siteBusy = null; renderTabs(); throw e; });
     return siteBusy;
   }
   function tabAvailable(name) {
     if (name === 'catalog') return true;
+    if (name === 'bulk') return bulkReady() && !manualOn();
     if (!site) return false;
     if (name === 'home') return site.home.length > 0;
     if (name === 'faq') return site.faqs.length > 0;
@@ -3144,18 +3732,20 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
   function renderTabs() {
     var nav = $('#tabs'); if (!nav) return;
     var list = TAB_LIST.filter(function (t) { return tabAvailable(t[0]); });
-    var r = parseRoute().name, cur = r === 'checkout' || r === 'bulk' ? 'catalog' : r, mb = $('#menuBtn');
-    // the "Menu" button is not needed on Home / FAQ / Contact / Review: the Order tab is right below it
-    if (mb) mb.hidden = r === 'catalog' || (!!TAB_PAGES[r] && list.length >= 2);
-    if (list.length < 2) { nav.hidden = true; nav.innerHTML = ''; return; }      // only Order: the page looks like before
+    var r = parseRoute().name, cur = r === 'checkout' ? 'catalog' : r, mb = $('#menuBtn');
+    // the "Menu" button is not needed on Home / FAQ / Contact / Review / Bulk order: the Order tab is right below it
+    if (mb) mb.hidden = r === 'catalog' || ((!!TAB_PAGES[r] || r === 'bulk') && list.length >= 2);
+    if (list.length < 2) { nav.hidden = true; nav.innerHTML = ''; tabsHeight(); return; }      // only Order: the page looks like before
     var html = '<div class="tabs-in">' + list.map(function (t) {
       return '<a class="tab' + (t[0] === 'catalog' ? ' order' : '') + '" href="' + t[2] + '"' + (t[0] === cur ? ' aria-current="page"' : '') + '>' + t[1] + '</a>';
     }).join('') + '</div>';
     if (nav.innerHTML !== html) nav.innerHTML = html;
     nav.hidden = false;
+    tabsHeight();
     var on = $('[aria-current="page"]', nav), inner = $('.tabs-in', nav);
     if (on && inner && inner.scrollWidth > inner.clientWidth) inner.scrollLeft = on.offsetLeft - (inner.clientWidth - on.offsetWidth) / 2;
   }
+  function tabsHeight() { document.documentElement.style.setProperty('--tabs-h', stickyTop() + 'px'); }
   function goOrder() {
     try { history.replaceState(null, '', '#/'); } catch (e) { location.hash = '#/'; return; }
     route(true);
@@ -3285,7 +3875,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
   function bestSellerItems() {
     if (!catalog) return [];
     var out = [];
-    catalog.packages.forEach(function (p) { if (p.best_seller === true) out.push({ to: 'pk-' + p.id, name: p.name, price: p.price, image_url: p.image_url }); });
+    catalog.packages.forEach(function (p) { if (p.best_seller === true) out.push({ to: 'pk-' + p.id, name: p.name, price: p.price, ptxt: perItem(p) ? priceText(p) : '', image_url: p.image_url }); });
     catalog.flavors.forEach(function (f) { if (f.best_seller === true && typeof f.single_price === 'number') out.push({ to: 'sg-' + f.id, name: f.name, price: f.single_price, image_url: f.image_url }); });
     (catalog.choice_cards || []).forEach(function (c) {          // Stage 11B (K140)
       if (c.best_seller !== true || !c.options.length) return;
@@ -3518,23 +4108,37 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       info: typeof b.info === 'string' ? b.info.trim() : '',
       min_pcs: int(b.min_pcs, 1, 99999),
       days_ahead: int(b.days_ahead, 1, 365),
-      menu: Array.isArray(b.menu) ? b.menu.filter(function (m) { return m && typeof m.id === 'number' && typeof m.name === 'string' && m.name.trim(); }) : []
+      menu: Array.isArray(b.menu) ? b.menu.filter(function (m) { return m && typeof m.id === 'number' && typeof m.name === 'string' && m.name.trim(); })
+        .map(function (m) { m.min_pcs = int(m.min_pcs, 1, 99999); return m; }) : [],
+      // Stage 16 (butir 14, 16): WhatsApp message of the owner (empty = the standard one), minimum per category
+      wa_template: typeof b.wa_template === 'string' && b.wa_template.indexOf('{menu}') >= 0 ? b.wa_template : '',
+      category_min: (Array.isArray(b.category_min) ? b.category_min : []).reduce(function (o, x) {
+        var n = x ? int(x.min_pcs, 1, 99999) : null;
+        if (n !== null && typeof x.category_id === 'number') o[x.category_id] = n;
+        return o;
+      }, {})
     };
+  }
+  // Stage 16 (butir 16): the category of a bulk menu item (unknown = the first category)
+  function bulkCat(m) {
+    var cl = cats(), id = m.category_id === undefined ? null : m.category_id;
+    return cl.some(function (c) { return c.id === id; }) ? id : (cl.length ? cl[0].id : null);
+  }
+  // The standard WhatsApp message (the same text as the admin app shows, and the message of Stage 15)
+  var BULK_WA_DEFAULT = "Hi {store}, I'd like to place a bulk order.\nName: {name}\nPurpose: {purpose}\nArea: {area}\nDate needed: {date}\nMenu:\n{menu}\nTotal: {total}\nNote: {note}";
+  // {word} -> value; a line whose words in { } are all empty is left out (K216)
+  function fillTemplate(tpl, v) {
+    return String(tpl).replace(/\r\n?/g, '\n').split('\n').map(function (line) {
+      var words = line.match(/\{(store|name|purpose|area|date|menu|total|note)\}/g);
+      if (words && words.every(function (w) { return !String(v[w.slice(1, -1)] || '').trim(); })) return null;
+      return line.replace(/\{(store|name|purpose|area|date|menu|total|note)\}/g, function (w, k) { return String(v[k] || ''); });
+    }).filter(function (l) { return l !== null; }).join('\n').trim();
   }
   function shopWa() {
     var v = site && site.contact && typeof site.contact.whatsapp === 'string' ? site.contact.whatsapp.trim() : '';
     return /^62[0-9]{8,13}$/.test(v) ? v : '';
   }
   function bulkReady() { return !!(catalog && catalog.bulk && catalog.bulk.on && catalog.bulk.menu.length && shopWa()); }
-  function renderBulkSlot() {
-    var slot = $('#bulkSlot');
-    if (!slot) return;
-    var html = bulkReady() && !manualOn()
-      ? '<a class="bk-card" href="#/bulk"><span class="bk-ic">' + icon('gift') + '</span><span class="bk-tx"><strong>Bulk order</strong>' +
-        '<span class="bk-d">Ordering a lot for an event, your office or hampers? Send us your request.</span></span>' + icon('back', 'bk-go') + '</a>'
-      : '';
-    if (slot.innerHTML !== html) slot.innerHTML = html;
-  }
   function addDays(iso, n) {
     var d = new Date(iso + 'T00:00:00Z');
     d.setUTCDate(d.getUTCDate() + n);
@@ -3556,11 +4160,11 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       var x = typeof a.sort_order === 'number' ? a.sort_order : 1000000, y = typeof b.sort_order === 'number' ? b.sort_order : 1000000;
       return (x - y) || (a.id - b.id);
     });
-    if (!cl.length) return [{ name: '', items: menu }];
+    if (!cl.length) return [{ name: '', id: null, items: menu }];
     var out = cl.map(function (c) {
-      return { name: c.name, items: menu.filter(function (m) { return known(m.category_id === undefined ? null : m.category_id) === c.id; }) };
+      return { name: c.name, id: c.id, items: menu.filter(function (m) { return known(m.category_id === undefined ? null : m.category_id) === c.id; }) };
     }).filter(function (g) { return g.items.length; });
-    if (out.length < 2) out = [{ name: '', items: menu }];
+    if (out.length < 2) out = [{ name: '', id: null, items: menu }];
     return out;
   }
   async function viewBulkRoute(seq) {
@@ -3582,15 +4186,27 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       return;
     }
     var b = catalog.bulk, d = bulkDraft(), minD = bulkMinDate();
-    var lines = bulkGroups().map(function (g) {
-      return (g.name ? '<h3 class="sub-h">' + esc(g.name) + '</h3>' : '') + g.items.map(function (m) {
+    var groups = bulkGroups();
+    var lines = groups.map(function (g) {
+      var cm = g.id != null ? b.category_min[g.id] : null;
+      return (g.name ? '<h3 class="sub-h">' + esc(g.name) + (cm ? '<span class="bk-cmin">Min. ' + cm + ' pcs</span>' : '') + '</h3>' : '') + g.items.map(function (m) {
         var q = Number(d.q[m.id]), qv = q >= 1 && q <= BK_MAX_QTY && q === Math.floor(q) ? String(q) : '';
-        return '<div class="bk-row"><div class="lp">' + photo(m.image_url) + '</div><label class="ln" for="bk-q-' + m.id + '">' + esc(m.name) + '</label>' +
+        return '<div class="bk-row"><div class="lp">' + photo(m.image_url) + '</div><label class="ln" for="bk-q-' + m.id + '">' + esc(m.name) +
+          (m.min_pcs ? '<span class="bk-min">Min. ' + m.min_pcs + ' pcs</span>' : '') + '</label>' +
           '<div class="bk-q"><input type="text" id="bk-q-' + m.id + '" data-bk-q="' + m.id + '" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0" value="' + qv + '"><span>pcs</span></div></div>';
       }).join('');
     }).join('');
     var rules = [];
     if (b.min_pcs) rules.push('Minimum ' + b.min_pcs + ' pcs in total.');
+    // Stage 16 (butir 16): without category titles, the minimum of the one category shown is a minimum in total
+    if (groups.length === 1 && !groups[0].name) {
+      var one = {};
+      groups[0].items.forEach(function (m) { var c = bulkCat(m); if (c != null && b.category_min[c]) one[c] = b.category_min[c]; });
+      Object.keys(one).forEach(function (c) { rules.push('Minimum ' + one[c] + ' pcs in total.'); });
+    }
+    if (groups.some(function (g) { return g.items.some(function (m) { return m.min_pcs; }); }) || Object.keys(b.category_min).length) {
+      rules.push('A minimum only counts for what you order (0 = not ordered).');
+    }
     if (b.days_ahead) rules.push('Order at least ' + b.days_ahead + ' ' + plural(b.days_ahead, 'day', 'days') + ' ahead.');
     var field = function (id, lbl, val, ph, max, hint) {
       return '<div class="field"><label for="' + id + '">' + lbl + '</label><input type="text" id="' + id + '" maxlength="' + max + '" autocomplete="off"' +
@@ -3676,6 +4292,26 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     if (q.bad) { mmsg = 'Please use whole numbers from 1 to ' + BK_MAX_QTY + '.'; q.bad.setAttribute('aria-invalid', 'true'); }
     else if (!q.list.length) mmsg = 'Please enter the quantity for at least one menu.';
     else if (b.min_pcs && q.total < b.min_pcs) mmsg = 'The minimum for a bulk order is ' + b.min_pcs + ' pcs in total. You have ' + q.total + ' pcs now.';
+    else {
+      // Stage 16 (butir 16): minimum per menu item and per category; 0 pcs = not ordered = not checked
+      var probs = [], badEl = null, perCat = {}, catItems = {};
+      q.list.forEach(function (x) {
+        var c = bulkCat(x.m);
+        perCat[c] = (perCat[c] || 0) + x.n; (catItems[c] = catItems[c] || []).push(x.m.id);
+        if (x.m.min_pcs && x.n < x.m.min_pcs) {
+          probs.push(x.m.name.trim() + ': at least ' + x.m.min_pcs + ' pcs (you have ' + x.n + ').');
+          var e1 = $('#bk-q-' + x.m.id); if (e1) { e1.setAttribute('aria-invalid', 'true'); badEl = badEl || e1; }
+        }
+      });
+      cats().forEach(function (c) {
+        var mn = b.category_min[c.id];
+        if (!mn || !perCat[c.id] || perCat[c.id] >= mn) return;
+        var many = bulkGroups().length > 1;
+        probs.push((many ? c.name + ': at least ' + mn + ' pcs in total' : 'At least ' + mn + ' pcs in total') + ' (you have ' + perCat[c.id] + ').');
+        catItems[c.id].forEach(function (id) { var e2 = $('#bk-q-' + id); if (e2) { e2.setAttribute('aria-invalid', 'true'); badEl = badEl || e2; } });
+      });
+      if (probs.length) { mmsg = probs.join('\n'); q.bad = badEl; }
+    }
     me.textContent = mmsg; me.hidden = !mmsg;
     if (mmsg && !first) first = q.bad || $('[data-bk-q]');
     if (first) {
@@ -3685,10 +4321,11 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     }
     var shop = String((store && store.store_name) || '').replace(/[\s,.;:!]+$/, '').trim();
     shop = shop ? shop.charAt(0).toUpperCase() + shop.slice(1) : 'there';
-    var msg = 'Hi ' + shop + ', I\'d like to place a bulk order.\n' +
-      'Name: ' + name + '\nPurpose: ' + purpose + '\nArea: ' + area + '\nDate needed: ' + dayText(date) + '\nMenu:\n' +
-      q.list.map(function (x) { return '- ' + x.n + ' × ' + x.m.name.trim(); }).join('\n') +
-      '\nTotal: ' + q.total + ' pcs' + (note ? '\nNote: ' + note : '');
+    // Stage 16 (butir 14, K216): the owner's message (Settings > Bulk order form), or the standard one
+    var msg = fillTemplate(b.wa_template || BULK_WA_DEFAULT, {
+      store: shop, name: name, purpose: purpose, area: area, date: dayText(date),
+      menu: q.list.map(function (x) { return '- ' + x.n + ' × ' + x.m.name.trim(); }).join('\n'),
+      total: q.total + ' pcs', note: note });
     saveBulkDraft();
     var url = 'https://wa.me/' + shopWa() + '?text=' + encodeURIComponent(msg);
     var w = null;
@@ -3962,6 +4599,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       case 'add-combo': changeCombo(id, 1); break;            // Stage 11B (K142): COMBO card becomes < n >
       case 'combo-dec': changeCombo(id, -1); break;
       case 'pick': openPicker(id); break;
+      case 'cat-jump': catJump(el.getAttribute('data-to')); break;                  // Stage 16 (butir 2)
       case 'pk-close': closePicker(); break;
       case 'pk-add': pickerAdd(fid); break;
       case 'pk-sub': pickerSub(fid); break;
@@ -3970,7 +4608,8 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
         if (picker.counts[fid]) pickerSub(fid);                  // tap the chosen item again = cancel it
         else if (picker.pkg.pick_count === 1 && pickerTotal() >= 1) {   // K144: a bundle of 1 swaps the choice
           var was = picker.seq[0];
-          picker.counts = {}; picker.seq = [];
+          flyOut(0);
+          picker.counts = {}; picker.seq = []; picker.flying = {};
           pickerAdd(fid);
           if (!picker.seq.length && was != null) { picker.counts[was] = 1; picker.seq = [was]; updatePicker(); }
         } else pickerAdd(fid);
@@ -4050,7 +4689,12 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
   });
   document.addEventListener('input', function (ev) {
     if (ev.target.id === 'f-name' || ev.target.id === 'f-wa') saveDraft();
+    if (ev.target.id === 'f-wa' && codRestricted()) codCheckSoon();             // Stage 16 (butir 3)
     if (ev.target.id === 'f-note') { saveDraft(); noteCount(); setErr('err-note', ''); }
+    if (ev.target.hasAttribute && ev.target.hasAttribute('data-inote')) {        // Stage 16 (butir 5)
+      inotes[ev.target.getAttribute('data-inote')] = ev.target.value.slice(0, MAX_INOTE);
+      saveDraft(); inotesCount(); setErr('err-inotes', '');
+    }
     if (ev.target.hasAttribute && ev.target.hasAttribute('data-bk-q')) {        // Stage 15B: pcs boxes of the Bulk order form
       var bq = ev.target.value.replace(/[^0-9]/g, '').slice(0, 4);
       if (bq !== ev.target.value) ev.target.value = bq;
