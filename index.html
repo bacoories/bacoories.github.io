@@ -302,10 +302,10 @@ h2+.sub-h,.sec-note+.sub-h{margin-top:4px}
 .slot img{width:100%;height:100%;object-fit:cover}
 .slot .ph svg{width:62%;height:62%}
 /* Stage 16 (butir 6): pick icons (any shape, shown whole) in bigger square slots; flying animation */
-/* Stage 16C (T2): pick icons 66 px; on a phone 4 per row, rows centred */
-.slots.big{gap:8px;justify-content:center}
+/* Stage 16C (T2): pick icons 66 px, on the left; on a phone 4 per row */
+.slots.big{gap:8px}
 .slots.big .slot{width:66px;height:66px}
-@media(max-width:600px){.slots.big{max-width:288px;margin:0 auto}}
+@media(max-width:600px){.slots.big{max-width:288px}}
 .slot.icon{border:0;border-radius:8px;background:transparent;overflow:visible}
 .slot.icon img{object-fit:contain}
 .slot.wait>*{visibility:hidden}
@@ -441,7 +441,7 @@ input[aria-invalid=true]{border-color:var(--berry)}
 .tabs{position:sticky;top:0;z-index:25;background:var(--milk);margin:0 -16px 10px;padding:6px 16px 8px;border-bottom:1.5px solid var(--line)}
 .tabs-in{display:flex;justify-content:space-between;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tabs-in::-webkit-scrollbar{display:none}
-@media(min-width:640px){.tabs-in{justify-content:center;gap:8px}}
+@media(min-width:640px){.tabs-in{justify-content:flex-start;gap:8px}}   /* Stage 16C: on the left (owner 11 Dec 2026) */
 .tab{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 7px;border-radius:999px;font-weight:700;font-size:15px;text-decoration:none;color:var(--cocoa-soft);white-space:nowrap}
 .tab[aria-current="page"]{color:var(--cocoa);box-shadow:inset 0 0 0 2px var(--cocoa)}
 .tab.order{padding:0 12px;background:var(--blue);color:#fff;box-shadow:0 3px 0 rgba(47,86,136,.28)}
@@ -451,7 +451,6 @@ input[aria-invalid=true]{border-color:var(--berry)}
 .cattabs{position:sticky;top:var(--tabs-h,0px);z-index:24;background:var(--milk);margin:4px -16px 12px;padding:8px 16px;border-bottom:1.5px solid var(--line)}
 .cattabs-in{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .cattabs-in::-webkit-scrollbar{display:none}
-@media(min-width:640px){.cattabs-in{justify-content:center}}
 .ctab{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);color:var(--cocoa-soft);font:700 15px/1.1 var(--font-body);white-space:nowrap;cursor:pointer}
 .ctab[aria-current="true"]{background:var(--cocoa);border-color:var(--cocoa);color:#fff}
 .ctab:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
