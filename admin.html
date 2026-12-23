@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- Bacoories Admin - admin.html (Stage 17A, v31) -->
+<!-- Bacoories Admin - admin.html (Stage 17B, v32) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -460,7 +460,7 @@ tfoot th { border-top: 2px solid var(--line); color: var(--ink); }
 <div id="toastRoot" aria-live="polite"></div>
 
 <script>
-// BACOORIES ADMIN admin.html - Tahap 17A (v31): the admin page without Apps Script
+// BACOORIES ADMIN admin.html - Tahap 17B (v32): the admin page without Apps Script
 (function () {
 'use strict';
 
@@ -525,6 +525,9 @@ tfoot th { border-top: 2px solid var(--line); color: var(--ink); }
    result "N changed, M skipped: ...". A "payment only" admin gets Mark paid / unpaid only.
    Stage 17A (v31): this page runs on GitHub Pages and talks to the database itself (part STAGE 17A near the end). Tabs here:
    Dashboard, Orders, Kitchen; the other tabs are still in the old admin (their code is in this file for the next stages).
+   Stage 17B (v32): Menu, Bundle, Promo, Layout, Settings, Store and Apply to website work here too, straight on the database;
+   the ticks in Orders show only after Select; the catalog screens load again by themselves when they are older than 1 minute
+   (never while something is being edited).
    ===================================================================== */
 
 var WEB = { url: 'https://wjqkybllzfshtfasvwib.supabase.co', key: 'sb_publishable_kVVIjZDJKJCdvwBEt8j9xA_wDGsK4zz' };      // public address and public key (safe to show)
@@ -596,7 +599,8 @@ var S = {
   admins: null, adminSales: null, accessEdit: null,
   pages: null, editCard: null, editFaq: null,
   customers: emptyCustomers(), editChoice: null, cancelled: null,
-  sel: emptySel()                 // Stage 17-0: orders ticked for an action on many orders
+  sel: emptySel(),                // Stage 17-0: orders ticked for an action on many orders
+  selMode: false                  // Stage 17B: the ticks show only after the button Select
 };
 
 /* ---------------------------------------------------------------------
@@ -891,7 +895,7 @@ function freshLine(name) {             // Stage 11D: when the Dashboard / Store 
   var t = S.loadedAt[name];
   if (!t) return '';
   var p = wibParts(new Date(t).toISOString());
-  return '<p class="hint fresh-line" id="fresh-' + name + '">Updated ' + pad(p.h) + ':' + pad(p.mi) + ' WIB. New orders show here by themselves.</p>';
+  return '<p class="hint fresh-line" id="fresh-' + name + '">Updated ' + pad(p.h) + ':' + pad(p.mi) + ' WIB.' + (name === 'dashboard' ? ' New orders show here by themselves.' : '') + '</p>';
 }
 function canApply() { return APPLY_TABS.some(canName); }
 // Stage 8: limits per sales person (the server checks them too)
@@ -949,7 +953,7 @@ function clearSession() {
 }
 function resetState() {
   S.loaded = {}; S.dirty = newDirty(); S.loadedAt = {}; inflight = {}; S.dash = null; S.store = null; S.catalog = null; S.catalogStale = false;
-  S.unapplied = false; S.lastApplied = null; S.filter = emptyFilter(); S.page = 1; S.ordersData = null; S.detail = null; S.sel = emptySel();
+  S.unapplied = false; S.lastApplied = null; S.filter = emptyFilter(); S.page = 1; S.ordersData = null; S.detail = null; S.sel = emptySel(); S.selMode = false;
   S.reviews = emptyReviews(); S.profit = emptyProfit(); S.commission = emptyCommission();
   S.proofs = { from: '', to: '', includePending: false, preview: null };
   S.methodEdit = null;
@@ -1125,14 +1129,19 @@ var loaders = {};
 function isCatalogScreen(name) { return CATALOG_SCREENS.indexOf(name) >= 0; }
 function needsLoad(name) {
   if (name === 'kitchen') return true;                               // Kitchen loads every time
-  if (name === 'orders') return !S.loaded.orders || !!S.dirty.orders || (!S.sel.n && Date.now() - (S.loadedAt.orders || 0) > FRESH_MS);   // Stage 17A
+  if (name === 'orders') return !S.loaded.orders || !!S.dirty.orders || (!S.sel.n && !S.selMode && Date.now() - (S.loadedAt.orders || 0) > FRESH_MS);   // Stage 17A
   if (name === 'dashboard' || name === 'store') {                    // Stage 11D: reuse for 5 minutes; actions mark them dirty
     return !S.loaded[name] || !!S.dirty[name] || Date.now() - (S.loadedAt[name] || 0) > FRESH_MS;
   }
   if (isCatalogScreen(name)) {
-    return !S.catalog || S.catalogStale || !!S.dirty[name];
+    return !S.catalog || S.catalogStale || !!S.dirty[name] || (Date.now() - (S.loadedAt.catalog || 0) > FRESH_MS && !catalogEditing());   // Stage 17B
   }
   return !S.loaded[name] || !!S.dirty[name];
+}
+// Stage 17B: something of the menu, bundles, promos, layout or settings is being edited: never load over it
+function catalogEditing() {
+  return !!(S.editFlavor || S.editPackage || S.editPromo || S.editChoice || S.flPick || S.layoutOrder || S.frameEdit || S.catEdit || S.menuCatEdit || payChanged() ||
+    document.querySelector('#screen-settings .set-unsaved:not([hidden]), #screen-layout .set-unsaved:not([hidden])'));
 }
 function screenBox(name) { return name === 'orders' ? $('ordersList') : $('screen-' + name); }
 function loadScreen(name) {
@@ -1592,7 +1601,8 @@ function renderOrders() {
     h += emptyState('No orders found', n || f.search ? 'Try different filters, or reset them.' : (lim ? 'Orders of your sales people appear here.' : 'New orders from the website appear here by themselves.'));
   } else {
     selRefresh(r.rows);                                     // Stage 17-0: ticked orders on this page get their newest data
-    h += '<p class="muted list-count">' + plural(r.total, 'order', 'orders') + ', newest first</p>' + selToolsHtml(r) + '<div class="rows" id="orderRows">';
+    h += '<div class="count-row"><p class="muted list-count">' + plural(r.total, 'order', 'orders') + ', newest first</p>' +
+      '<button type="button" class="btn secondary small sel-mode" id="selMode" data-act="sel-mode">Select</button></div>' + selToolsHtml(r) + '<div class="rows" id="orderRows">';
     r.rows.forEach(function (o) { h += orderCard(o); });
     h += '</div>';
     h += '<div class="pager"><button type="button" class="btn secondary" data-act="orders-prev"' + (r.page <= 1 ? ' disabled' : '') + '>Previous</button>' +
@@ -2573,7 +2583,7 @@ function uploadPhoto(btn) {
    ===================================================================== */
 function loadCatalog() {
   return api('getCatalog').then(function (c) {
-    S.catalog = c; S.catalogStale = false;
+    S.catalog = c; S.catalogStale = false; S.loadedAt.catalog = Date.now();
     S.dirty.flavors = S.dirty.packages = S.dirty.promos = S.dirty.layout = S.dirty.settings = false;
     S.layoutOrder = null; S.payEdit = null;
     S.unapplied = !!c.hasUnappliedChanges; S.lastApplied = c.lastAppliedAt || null;
@@ -2802,7 +2812,7 @@ function renderFlavorEditor(scrollTop) {
     field('fl-frame', 'Frame', selectHtml('fl-frame', frameChoices(isNew ? '' : f.frame), isNew ? '' : f.frame), 'A frame around the single card on the website. Make or change frames in Layout > Frames.') +
     maxInput('fl-max', isNew ? null : f.maxPerCustomer) +
     (S.catalog.costHidden ? (isNew ? '<p class="hint">The cost of a new menu item is filled in by an admin who may see cost.</p>' : '')
-      : '<p class="hint">Saving pulls new orders first, so earlier orders keep the old cost.</p>') +
+      : '<p class="hint">Orders placed before this change keep the old cost.</p>') +
     '<div class="editor-actions"><button type="submit" class="btn" id="btnSaveFlavor">Save menu item</button></div></form>';
   h += stockPanel(f);
   h += '<div class="panel">' + photoField('flavor', isNew ? '' : f.photoUrl, !isNew, 'Save the menu item first, then add a photo.') + '</div>';
@@ -3871,6 +3881,7 @@ function applyNow(btn) {
     return api('applyToWebsite').then(function (r) {
       S.unapplied = false; S.lastApplied = r.appliedAt; S.dirty.dashboard = true;
       updateChrome();
+      edge('clean').then(null, function () { /* tried again after the next Apply */ });      // Stage 17B: old photos nobody uses any more
       if (S.tab === 'dashboard') return loaders.dashboard();
     }).then(function () {
       notify('ok', 'Applied to website.');
@@ -3895,13 +3906,18 @@ function renderStore() {
   h += '<div class="panel"><h2>Open or close now</h2><div class="btn-row">' +
     '<button type="button" class="btn" id="btnOpenNow" data-act="store-open">Open now</button>' +
     '<button type="button" class="btn secondary" id="btnCloseNow" data-act="store-close">Close now</button></div>' +
-    '<p class="hint">Open now still respects a closing time that is coming up. Close now clears the schedule and pulls the latest orders.</p></div>';
+    '<p class="hint">Open now still respects a closing time that is coming up. Close now clears the schedule.</p></div>';
   h += '<form id="scheduleForm" class="panel" data-form="schedule" novalidate><h2>Schedule</h2>' +
     field('sc-open', 'Opens at (WIB)', '<input id="sc-open" type="datetime-local" value="' + esc(toInputDT(st.open_at)) + '">') +
-    field('sc-close', 'Closes at (WIB)', '<input id="sc-close" type="datetime-local" value="' + esc(toInputDT(st.close_at)) + '">', 'Orders are pulled automatically 2 minutes after the closing time.') +
+    field('sc-close', 'Closes at (WIB)', '<input id="sc-close" type="datetime-local" value="' + esc(toInputDT(st.close_at)) + '">') +
     '<button type="submit" class="btn" id="btnSchedule">Follow schedule</button>' +
     '<p class="hint">Saving a schedule replaces Open now or Close now. Without an opening time the store stays closed.</p></form>';
   $('screen-store').innerHTML = h;
+}
+// Stage 17B: a time was typed and not saved yet
+function storeTyped() {
+  var st = S.store, o = $('sc-open'), c = $('sc-close');
+  return !!(st && o && c && (o.value !== toInputDT(st.open_at) || c.value !== toInputDT(st.close_at)));
 }
 function storeDone(st, text) {
   S.store = st; S.dirty.dashboard = true; S.loaded.store = true; S.dirty.store = false; S.loadedAt.store = Date.now(); updateChrome(); renderStore();
@@ -3913,14 +3929,11 @@ function storeOpen() {
   });
 }
 function storeClose() {
-  return confirmBox({ title: 'Close the store now?', text: 'Buyers will not be able to order. The schedule is cleared and the latest orders are pulled.', ok: 'Close now', danger: true }).then(function (yes) {
+  return confirmBox({ title: 'Close the store now?', text: 'Buyers will not be able to order. The schedule is cleared.', ok: 'Close now', danger: true }).then(function (yes) {
     if (!yes) return;
     return act($('btnCloseNow'), function () {
       return api('closeNow').then(function (st) {
         var msg = 'The store is closed.';
-        if (st.pull) msg += ' Pulled ' + st.pull.newCount + ' new and ' + st.pull.changedCount + ' changed orders.';
-        else if (st.pullError) msg += ' The final pull failed: ' + st.pullError.replace(/^\[[A-Z_]+\]\s*/, '');
-        markOrdersChanged();
         storeDone(st, msg);
       });
     });
@@ -3933,7 +3946,6 @@ function storeSchedule() {
     return act($('btnSchedule'), function () {
       return api('saveSchedule', o, c).then(function (st) {
         var msg = 'Schedule saved.';
-        if (st.finalPullAt) msg += ' Orders will be pulled automatically at ' + fmtDateTime(st.finalPullAt) + '.';
         storeDone(st, msg);
       });
     });
@@ -9145,6 +9157,8 @@ function selBarHtml(lim) {
 // ticks, the page box and the bar follow S.sel (nothing is redrawn)
 function syncSel() {
   var rows = selRows(), onPage = 0;
+  $('ordersList').classList.toggle('picking', S.selMode);                  // Stage 17B
+  if ($('selMode')) { $('selMode').textContent = S.selMode ? 'Cancel' : 'Select'; $('selMode').setAttribute('aria-pressed', S.selMode ? 'true' : 'false'); }
   rows.forEach(function (o) {
     var on = isPicked(o.orderId);
     if (on) onPage++;
@@ -9203,6 +9217,8 @@ function selAllMatching(btn) {
   });
 }
 function selClear() { S.sel = emptySel(); syncSel(); }
+// Stage 17B: Select shows the ticks, Cancel hides them and clears what was ticked
+function selModeSet(on) { S.selMode = on; if (!on) S.sel = emptySel(); syncSel(); }
 function selLabel(x) { return (x.label || x.orderNo || x.trackingCode || '') + (x.name ? ' · ' + x.name : ''); }
 // confirmation with a list of lines: o = {title, lines:[{text, warn}], ok, danger}
 function confirmLines(o) {
@@ -9295,7 +9311,7 @@ var SKIP_TEXT = {
 // after an action: the cards show the new status, the ticks go, the result is told ("N changed, M skipped: ...")
 function selDone(r, kind, word) {
   if (r.changedCount) afterOrderChange();
-  S.sel = emptySel();
+  S.sel = emptySel(); S.selMode = false;
   selRows().forEach(function (o) { redrawCard(o); });
   syncSel();
   var head = r.changedCount + ' changed' + (r.skippedCount ? ', ' + r.skippedCount + ' skipped' : '');
@@ -9325,6 +9341,7 @@ function selWhatsApp() {
 }
 addAction('sel-all', function (el) { selAllMatching(el); });
 addAction('sel-clear', function () { selClear(); });
+addAction('sel-mode', function () { selModeSet(!S.selMode); });
 addAction('sel-pay', function (el) { selPay(el); });
 addAction('sel-wa', function () { selWhatsApp(); });
 
@@ -9478,17 +9495,26 @@ var ERROR_TEXT = {
   INVALID_STATUS: 'Unknown status.',
   UNIQUE_CODE_EXHAUSTED: 'The system is busy. Please try again in a moment.',
   REQUEST_REJECTED: 'Request rejected. Please reload the page and try again.',
+  INVALID_SCHEDULE: 'Closing time must be after opening time.',
+  FILE_TOO_LARGE: 'This photo is too large. Use a photo of at most 1 MB.',
+  INVALID_FILE_TYPE: 'Photo must be JPG or PNG.',
   OFFLINE: 'No connection. Check your internet, then try again.'
 };
+// Stage 17B: the checks of the database still say flavor and package; this page says menu item and bundle
+function plainWords(s) {
+  var cap = function (one, many) { return function (m) { var w = /s$/i.test(m) && !/IDs?$/.test(m) ? many : one; return /^[A-Z]/.test(m) ? w.charAt(0).toUpperCase() + w.slice(1) : w; }; };
+  return String(s).replace(/\bpackage_flavors\b/g, 'bundle contents').replace(/\bflavor IDs?\b/gi, cap('menu item')).replace(/\bpackage IDs?\b/gi, cap('bundle'))
+    .replace(/\bflavors?\b/gi, cap('menu item', 'menu items')).replace(/\bpackages?\b/gi, cap('bundle', 'bundles'));
+}
 function webError(raw) {
   var s = String(raw || '').trim();
-  if (/^INVALID_CATALOG:/.test(s)) return { code: 'INVALID_CATALOG', message: s.replace(/^INVALID_CATALOG:\s*/, '') };
+  if (/^INVALID_CATALOG:/.test(s)) return { code: 'INVALID_CATALOG', message: plainWords(s.replace(/^INVALID_CATALOG:\s*/, '')) };
   if (ERROR_TEXT[s]) return { code: s, message: ERROR_TEXT[s] };
   return { code: /^[A-Z_]{3,40}$/.test(s) ? s : 'FAILED', message: 'Failed, please try again.' };
 }
 // POST with a time limit. Answer: {status, json}. No connection / too slow -> OFFLINE.
-function post(url, body) {
-  var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 20000);
+function post(url, body, ms) {
+  var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, ms || 20000);
   return fetch(url, { method: 'POST', cache: 'no-store', signal: ctl.signal, body: JSON.stringify(body),
     headers: { 'Content-Type': 'application/json', apikey: WEB.key } }).then(function (r) {
     return r.json().then(function (j) { clearTimeout(t); return { ok: r.ok, json: j }; }, function () { clearTimeout(t); throw webError('FAILED'); });
@@ -9500,12 +9526,14 @@ function rpc(name, params) {
     return r.json;
   });
 }
-function edge(action, extra) {
-  return post(WEB.url + '/functions/v1/admin-web', Object.assign({ action: action, token: S.token }, extra || {})).then(function (r) {
+function edge(action, extra, ms) {
+  return post(WEB.url + '/functions/v1/admin-web', Object.assign({ action: action, token: S.token }, extra || {}), ms).then(function (r) {
     if (!r.json || !r.json.ok) throw webError(r.json && r.json.error);
     return r.json.data;
   });
 }
+// Stage 17B: photos go through the Edge Function (up to 90 seconds on a slow phone connection)
+var PHOTO_CALLS = { uploadFlavorPhoto: 'flavor', uploadPackagePhoto: 'package', uploadChoicePhoto: 'choice', uploadPickIcon: 'pick' };
 // call('getOrderDetail', token, orderId): the same way of calling as in the old admin
 function call(fn) {
   var args = Array.prototype.slice.call(arguments, 1).map(clean);
@@ -9518,6 +9546,8 @@ function call(fn) {
   if (fn === 'logout') return rpc('adm_logout', { p_token: args[0] });
   var token = args.shift();
   if (fn === 'viewProof') return edge('proof', { order_id: args[0] });
+  if (PHOTO_CALLS[fn]) return edge('photo', { kind: PHOTO_CALLS[fn], id: args[0], base64: args[1] }, 90000);
+  if (fn === 'uploadQris') return edge('photo', { kind: 'qris', base64: args[0], qris: args[2] || '' }, 90000);
   return rpc('adm_call', { p_token: token, p_fn: fn, p_args: args }).then(function (r) {
     if (fn === 'waLink') return { text: r.text, url: 'https://wa.me/' + r.whatsapp + '?text=' + encodeURIComponent(r.text) };
     return r;
@@ -9632,10 +9662,12 @@ function renderPush() { var b = $('pushPanel'); if (b) b.innerHTML = pushHtml();
 // while something is being done (an action, an open window, ticked orders, a field being typed in).
 function quietNow() {
   var a = document.activeElement;
-  return busyCount === 0 && !$('modalRoot').firstChild && !S.sel.n && !S.detail && !S.cancelled && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName));
+  return busyCount === 0 && !$('modalRoot').firstChild && !S.sel.n && !S.selMode && !S.detail && !S.cancelled && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName));
 }
 function refreshShown() {
-  if (!S.token || !quietNow() || ['dashboard', 'orders', 'kitchen'].indexOf(S.tab) < 0) return;
+  var cat = isCatalogScreen(S.tab);                                         // Stage 17B
+  if (!S.token || !quietNow() || (!cat && ['dashboard', 'orders', 'kitchen', 'store'].indexOf(S.tab) < 0) || (cat && catalogEditing())) return;
+  if (S.tab === 'store' && storeTyped()) return;
   var y = window.scrollY, tab = S.tab, open = !!($('ordersFilterBox') && $('ordersFilterBox').open);
   if (tab === 'orders' && open) return;
   trackLoad(tab, function () { return loaders[tab](); }).then(function () { window.scrollTo(0, y); }, function () { /* the next tap shows the problem */ });
@@ -9652,7 +9684,7 @@ function checkPulse() {
   }).catch(function () { /* the next minute */ });
 }
 setInterval(checkPulse, 60000);
-function newOrderCame() { markOrdersChanged(); refreshShown(); }
+function newOrderCame() { markOrdersChanged(); if (['dashboard', 'orders', 'kitchen'].indexOf(S.tab) >= 0) refreshShown(); }
 // admin.html#order=<id> (tap on a notification)
 function openFromHash() {
   var m = /^#order=([0-9a-f-]{36})$/.exec(location.hash);
@@ -9761,7 +9793,7 @@ function saveMore() {
     return work().then(function (r) {
       closeModal(false);
       if (r.changedCount || r.changed) { markOrdersChanged(); }
-      S.sel = emptySel();
+      S.sel = emptySel(); S.selMode = false;
       return loaders.orders().then(function () {
         if (kind === 'method' || kind === 'sales') { selDone(r, 'set', kind === 'method' ? text : (v === 'NONE' ? 'no sales person' : text)); return; }
         var m = kind === 'tagadd' ? 'Tag ' + r.tagName + ' added to ' : 'Tag ' + r.tagName + ' removed from ';
@@ -9812,6 +9844,39 @@ document.addEventListener('change', function (ev) {
     '@media (min-width: 1400px) { #orderDetail:has(.detail-title), #screen-kitchen { columns: 3; } }' +
     '.detail-title { margin-bottom: 14px; }' +
     '.finance-wait { margin: 0 0 8px; } #moreEffect .sel-lines { margin-top: 2px; }';
+  document.head.appendChild(st);
+})();
+
+/* ---------- Styles of Stage 17B: Select in Orders, the catalog screens on a wide screen ---------- */
+(function addStage17bStyles() {
+  var st = document.createElement('style');
+  st.id = 'ck-style-17b';
+  st.textContent =
+    '.count-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 8px; } .count-row .list-count { margin: 0; } .sel-mode { flex: 0 0 auto; min-width: 92px; }' +
+    '#ordersList:not(.picking) .oc-pick, #ordersList:not(.picking) .sel-tools { display: none; } #ordersList:not(.picking) .order-card.has-pick .oc-body { width: 100%; }' +
+    '#ordersList:not(.picking) .order-card.has-pick .order-row, #ordersList:not(.picking) .order-card.has-pick .order-status, #ordersList:not(.picking) .order-card.has-pick .order-tools { padding-left: 14px; }' +
+    '#screen-store .sign { margin-bottom: 14px; } #screen-store .btn-row + .hint { margin-top: 10px; } #btnSchedule + .hint { margin-top: 10px; }' +
+    '.list-show { gap: 0 16px; } .list-show .check { gap: 9px; }' +
+    '@media (max-width: 480px) { #screen-flavors .screen-actions { flex: 1 1 100%; flex-wrap: nowrap; } #screen-flavors .screen-actions .btn { flex: 1 1 auto; padding: 0 8px; white-space: nowrap; } }' +
+    '@media (min-width: 900px) {' +
+      '#screen-store .btn-row .btn, #btnSchedule, #screen-settings > .editor-actions .btn, #settingsForm > .editor-actions .btn { flex: 0 0 auto; width: auto; min-width: 200px; }' +
+      '#scheduleForm { display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); gap: 0 20px; } #scheduleForm h2, #scheduleForm .btn, #scheduleForm > .hint { grid-column: 1 / -1; justify-self: start; }' +
+    '}' +
+    // lists of menu items, bundles, choice cards and promos: two columns, the lines between the rows stay whole
+    '@media (min-width: 1100px) {' +
+      '#screen-flavors .rows, #screen-packages .rows, #screen-promos .rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line-soft); }' +
+      '#screen-flavors .rows > *, #screen-packages .rows > *, #screen-promos .rows > * { border-top: 0; height: 100%; }' +
+      '#screen-flavors .rows > :last-child:nth-child(odd), #screen-packages .rows > :last-child:nth-child(odd), #screen-promos .rows > :last-child:nth-child(odd) { grid-column: 1 / -1; }' +
+      '#screen-flavors .item-row, #screen-packages .item-row { flex-wrap: wrap; align-content: center; } #screen-flavors .item-row .item-main, #screen-packages .item-row .item-main { flex: 1 1 0; } #screen-flavors .item-row .row-chips, #screen-packages .item-row .row-chips { order: 3; flex: 1 1 100%; max-width: 100%; justify-content: flex-start; padding-left: 64px; }' +
+      // editors: the form on the left, stock and photos on the right
+      '#screen-flavors:has(#flavorForm), #screen-packages:has(#packageForm), #screen-packages:has(#choiceForm) { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: auto auto auto auto auto 1fr; gap: 0 16px; }' +
+      '#screen-flavors:has(#flavorForm)[hidden], #screen-packages[hidden] { display: none !important; }' +
+      '#screen-flavors:has(#flavorForm) > .detail-top, #screen-flavors:has(#flavorForm) > h1, #screen-packages:has(#packageForm) > .detail-top, #screen-packages:has(#packageForm) > h1, #screen-packages:has(#choiceForm) > .detail-top, #screen-packages:has(#choiceForm) > h1 { grid-column: 1 / -1; justify-self: start; }' +
+      '#flavorForm, #packageForm, #choiceForm { grid-column: 1; grid-row: 3 / span 4; align-self: start; min-width: 0; } #flavorForm ~ .panel, #packageForm ~ .panel, #choiceForm ~ .panel { grid-column: 2; align-self: start; }' +
+      '#promoForm { max-width: 900px; }' +
+      // Settings: the parts side by side
+      '#settingsForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: start; } #settingsForm > .set-save-hint, #settingsForm > .editor-actions { grid-column: 1 / -1; }' +
+    '}';
   document.head.appendChild(st);
 })();
 
