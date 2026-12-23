@@ -9,7 +9,7 @@ self.addEventListener('push', function (ev) {
   ev.waitUntil(Promise.all([
     self.registration.showNotification(d.title || 'New order', {
       body: d.body || 'Open the admin to see it.', tag: d.tag || 'order', renotify: true,
-      icon: 'admin-icon-192.png', badge: 'admin-badge.png', vibrate: [200, 100, 200], data: { order: d.order || '' }
+      icon: 'admin-icon-192.png?v=2', badge: 'admin-badge.png?v=2', vibrate: [200, 100, 200], data: { order: d.order || '' }
     }),
     self.clients.matchAll({ type: 'window' }).then(function (list) {
       if (d.order) list.forEach(function (c) { c.postMessage({ type: 'new-order', id: d.order }); });
