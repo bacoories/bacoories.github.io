@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- Bacoories Admin - admin.html (Stage 17B, v32) -->
+<!-- Bacoories Admin - admin.html (Stage 17C-1, v33) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -460,7 +460,7 @@ tfoot th { border-top: 2px solid var(--line); color: var(--ink); }
 <div id="toastRoot" aria-live="polite"></div>
 
 <script>
-// BACOORIES ADMIN admin.html - Tahap 17B (v32): the admin page without Apps Script
+// BACOORIES ADMIN admin.html - Tahap 17C-1 (v33): the admin page without Apps Script
 (function () {
 'use strict';
 
@@ -528,6 +528,9 @@ tfoot th { border-top: 2px solid var(--line); color: var(--ink); }
    Stage 17B (v32): Menu, Bundle, Promo, Layout, Settings, Store and Apply to website work here too, straight on the database;
    the ticks in Orders show only after Select; the catalog screens load again by themselves when they are older than 1 minute
    (never while something is being edited).
+   Stage 17C-1 (v33): Customers and tags, Sales (rates, PIN), Voucher, Profit with Sales commission, Review and Proofs work here
+   too. Cost and commission of an order are worked out by the database the moment the order comes in, so nothing has to be
+   pulled any more. Still in the old admin: Bulk, Ingredients, Pages, Admin.
    ===================================================================== */
 
 var WEB = { url: 'https://wjqkybllzfshtfasvwib.supabase.co', key: 'sb_publishable_kVVIjZDJKJCdvwBEt8j9xA_wDGsK4zz' };      // public address and public key (safe to show)
@@ -1136,8 +1139,17 @@ function needsLoad(name) {
   if (isCatalogScreen(name)) {
     return !S.catalog || S.catalogStale || !!S.dirty[name] || (Date.now() - (S.loadedAt.catalog || 0) > FRESH_MS && !catalogEditing());   // Stage 17B
   }
+  if (FRESH_17C.indexOf(name) >= 0) {                                 // Stage 17C-1
+    if (!S.loaded[name]) return true;
+    if (name === 'vouchers' && S.editVoucher || name === 'sales' && S.editSales) return false;      // a form is open: keep what was typed
+    if (S.dirty[name]) return true;
+    var c = S.customers;
+    if (name === 'customers' && (c.open || c.manage || c.adding || Object.keys(c.picked).length)) return false;
+    return Date.now() - (S.loadedAt[name] || 0) > FRESH_MS;
+  }
   return !S.loaded[name] || !!S.dirty[name];
 }
+var FRESH_17C = ['profit', 'customers', 'vouchers', 'sales', 'reviews'];
 // Stage 17B: something of the menu, bundles, promos, layout or settings is being edited: never load over it
 function catalogEditing() {
   return !!(S.editFlavor || S.editPackage || S.editPromo || S.editChoice || S.flPick || S.layoutOrder || S.frameEdit || S.catEdit || S.menuCatEdit || payChanged() ||
@@ -1697,7 +1709,7 @@ function renderDetail() {
     payRows.push(['Profit', esc(fmtRp(o.profit))]);
   }
   h += '<div class="panel"><h2>Payment</h2>' + dl(payRows) +
-    (o.financeWaiting && S.costAccess && o.cost == null ? '<p class="hint finance-wait">Cost and profit are worked out within the hour.</p>' : '');
+    (o.financeWaiting && S.costAccess && o.cost == null ? '<p class="hint finance-wait">Cost and profit are not worked out yet. Tap Reload in a minute.</p>' : '');
   var proof;
   if (o.paymentMethod === 'CASH_COD') proof = 'No proof needed for cash orders.';
   else if (o.hasProof) proof = plural(o.proofUploadCount, 'photo', 'photos') + ' uploaded (max 3). Showing the latest.';
@@ -1780,14 +1792,14 @@ function saveNote(clear) {
     });
   });
 }
-// Stage 9: commission of this order, worked out when it was first pulled (only when it has a sales person)
+// Stage 9: commission of this order, worked out when it came in (only when it has a sales person)
 function commissionCard(d) {
   var o = d.order;
   if (o.salesId === null || o.salesId === undefined) return '';
   var h = '<div class="panel" id="commissionCard"><h2>Sales commission</h2>';
   if (o.commission === null || o.commission === undefined) {
     if (o.financeWaiting) {
-      return h + '<p class="muted">Sales person: <strong>' + esc(o.salesName) + '</strong></p><p class="muted" id="noCommission">The commission is worked out within the hour.</p></div>';
+      return h + '<p class="muted">Sales person: <strong>' + esc(o.salesName) + '</strong></p><p class="muted" id="noCommission">The commission is not worked out yet. Tap Reload in a minute.</p></div>';
     }
     return h + '<p class="muted">Sales person: <strong>' + esc(o.salesName) + '</strong></p>' +
       '<p class="muted" id="noCommission">No commission for this order (commission was off for this sales person).</p></div>';
@@ -1878,7 +1890,7 @@ function openChangeSales() {
     '<p class="muted">Order of ' + esc(o.name) + '. Now: <strong>' + esc(o.salesName || 'no sales person') + '</strong>.</p>' +
     (paid ? '<p class="notice notice-warn">The commission of this order is marked as paid out. Undo the paid mark in Profit first.</p>' : '') +
     field('cs-sales', 'New sales person', selectHtml('cs-sales', opts, o.salesId === null || o.salesId === undefined ? 'NONE' : String(o.salesId))) +
-    '<p class="hint">The commission of this order is worked out again within the hour, with the rates the new sales person has today (also the share of a sub-sales person). ' +
+    '<p class="hint">The commission of this order is worked out again at once, with the rates the new sales person has today (also the share of a sub-sales person). ' +
     'Only this order changes. A fixed sales person of the customer is not changed.</p>' +
     '<div class="modal-actions"><button type="button" class="btn secondary" data-modal="cancel">Cancel</button>' +
     '<button type="submit" class="btn" id="btnSaveSales2"' + (paid ? ' disabled' : '') + '>Change sales person</button></div></form>');
@@ -2014,7 +2026,7 @@ function markReviewRead() {
 loaders.reviews = function () {
   var rv = S.reviews;
   return api('getReviewList', rv.filter, rv.page).then(function (r) {
-    rv.data = r; rv.page = r.page; S.loaded.reviews = true; S.dirty.reviews = false;
+    rv.data = r; rv.page = r.page; S.loaded.reviews = true; S.dirty.reviews = false; S.loadedAt.reviews = Date.now();
     renderReviews();
   });
 };
@@ -2060,7 +2072,7 @@ function renderReviews() {
     '<div class="btn-row"><button type="submit" class="btn">Show reviews</button><button type="button" class="btn secondary" data-act="reviews-reset">Reset filters</button></div>' +
     '</details></form>';
   if (!r.rows.length) {
-    h += emptyState('No reviews found', n || f.search ? 'Try different filters, or reset them.' : 'Reviews from buyers appear here after the orders are pulled.');
+    h += emptyState('No reviews found', n || f.search ? 'Try different filters, or reset them.' : 'Reviews from buyers appear here by themselves.');
   } else {
     h += '<p class="muted list-count">' + plural(r.total, 'review', 'reviews') + ', ' + r.newCount + ' new and ' + (r.shownCount || 0) + ' on the website (all reviews), newest first</p><div class="review-list" id="reviewRows">';
     r.rows.forEach(function (v) { h += reviewCard(v); });
@@ -2078,7 +2090,8 @@ function readReviewFilter() {
 function reviewWeb(el) {
   var id = el.getAttribute('data-id'), on = el.getAttribute('data-on') === '1';
   return act(el, function () {
-    return api('setReviewPublic', id, on).then(function (r) {
+    var seen = ((S.reviews.data && S.reviews.data.rows) || []).filter(function (v) { return v.orderId === id; })[0];     // 17C-1: the text on the screen
+    return api('setReviewPublic', id, on, seen ? seen.reviewUpdatedAt : null).then(function (r) {
       var rv = S.reviews.data;
       rv.rows.forEach(function (v) { if (v.orderId === id) v.reviewPublic = r.reviewPublic; });
       rv.shownCount = Math.max(0, (rv.shownCount || 0) + (r.reviewPublic ? 1 : -1));
@@ -2154,7 +2167,7 @@ loaders.kitchen = function () {
    PROFIT (K30: today by default; F11: per sales person; F12: vouchers; Stage 8: commission)
    ===================================================================== */
 loaders.profit = function () {
-  S.loaded.profit = true; S.dirty.profit = false;
+  S.loaded.profit = true; S.dirty.profit = false; S.loadedAt.profit = Date.now();
   if (profitLimited()) {
     // "commission only": nothing of the profit figures, only the commission of the allowed sales people
     $('screen-profit').innerHTML = head('Profit', reloadBtn('profit')) + commissionPanelHtml();
@@ -2269,7 +2282,7 @@ function commissionPanelHtml() {
   var c = S.commission;
   if (!c.edited) { c.from = wibMonthStart(); c.to = wibToday(0); }
   return '<div class="panel commission-panel" id="commissionPanel"><h2>Sales commission</h2>' +
-    '<p class="muted">Commission is counted only for orders that are Completed and Paid. It was worked out when each order was first pulled, ' +
+    '<p class="muted">Commission is counted only for orders that are Completed and Paid. It is worked out when an order comes in, ' +
     'so later rate changes do not change it.</p>' +
     '<div class="comm-estimate" id="commEstimate" aria-live="polite">' + estimateHtml(c.data) + '</div>' +
     '<form id="commissionForm" data-form="commission" novalidate><details class="filter-box" id="commFilterBox">' +
@@ -2337,7 +2350,7 @@ function renderCommissionResult() {
     if (!d.summary.length) {
       h = '<div class="panel" id="commissionSummary">' + emptyState('No commission yet', profitLimited()
         ? 'There is no commission for your sales people in these dates.'
-        : 'Switch commission on for a sales person in the Sales tab. Orders pulled after that get a commission.') + '</div>';
+        : 'Switch commission on for a sales person in the Sales tab. Orders that come in after that get a commission.') + '</div>';
     } else {
       h = '<div class="panel" id="commissionSummary"><h2>Overview</h2><p class="muted">' + esc(commRange(d)) + '. Tap a sales person to see the details.</p>' +
         '<div class="table-scroll"><table><thead><tr><th>Sales person</th><th class="num">Orders</th><th class="num">Earned</th><th class="num">Paid out</th><th class="num">Not paid out</th><th class="num">Waiting for payment</th></tr></thead><tbody>' +
@@ -2355,7 +2368,7 @@ function renderCommissionResult() {
     (profitLimited() && d.salesOptions.length === 1 ? '' : '<button type="button" class="btn secondary small" data-act="comm-back">All sales people</button>') + '</div>' +
     '<p class="muted">' + esc(commRange(d)) + '. ' + (x.mainName
       ? 'Sub-sales person of ' + esc(x.mainName) + ': the commission of each order is worked out with the rates of ' + esc(x.mainName) + ', and this is the share of ' + esc(x.name) + '.'
-      : (st.on ? 'Commission is on.' : 'Commission is off now; orders pulled while it was on keep their commission.')) + '</p>' +
+      : (st.on ? 'Commission is on.' : 'Commission is off now; orders that came in while it was on keep their commission.')) + '</p>' +
     dl([
       ['Orders completed and paid', esc(e.orderCount)],
       ['Commission earned', '<strong id="commEarned">' + esc(fmtRp(e.commission)) + '</strong>'],
@@ -3989,7 +4002,7 @@ function renderProofs() {
   if (p.result) {
     var r = p.result;
     h += '<div class="notice ' + (r.remaining ? 'notice-warn' : 'notice-ok') + '" id="proofResult" role="status">Deleted ' + plural(r.deleted, 'photo', 'photos') + '.' +
-      (r.remaining ? ' ' + plural(r.remaining, 'photo is', 'photos are') + ' still left' + (r.stoppedEarly ? ' because the time limit was reached' : '') + '. Tap Check how many, then delete again.' : '') + '</div>';
+      (r.remaining ? ' ' + plural(r.remaining, 'photo is', 'photos are') + ' still left' + (r.stoppedEarly ? ' because it took too long' : '') + '. Tap Check how many, then delete again.' : '') + '</div>';
   }
   $('screen-proofs').innerHTML = h;
 }
@@ -4033,7 +4046,7 @@ var MATCH_TYPES = [
 
 loaders.vouchers = function () {
   return api('getVouchers').then(function (r) {
-    S.vouchers = r; S.loaded.vouchers = true; S.dirty.vouchers = false;
+    S.vouchers = r; S.loaded.vouchers = true; S.dirty.vouchers = false; S.loadedAt.vouchers = Date.now();
     S.unapplied = !!r.hasUnappliedChanges; S.lastApplied = r.lastAppliedAt || null;
     updateChrome();
     renderVouchers();
@@ -4073,8 +4086,7 @@ function renderVouchers() {
   if (S.editVoucher) { renderVoucherEditor(false); return; }
   var r = S.vouchers;
   var h = head('Voucher', '<button type="button" class="btn small" id="btnVoucherNew" data-act="voucher-new">Add voucher</button>' + reloadBtn('vouchers'));
-  h += '<p class="muted">Buyers type a voucher code at checkout. The server checks every rule again for each order. Use counts come from the orders pulled ' +
-    esc(r.lastPull ? 'up to ' + fmtDateTime(r.lastPull) : 'so far') + '; cancelled orders do not count. Vouchers are never deleted, only switched off.</p>';
+  h += '<p class="muted">Buyers type a voucher code at checkout. The server checks every rule again for each order. Cancelled orders do not count as used. Vouchers are never deleted, only switched off.</p>';
   var vlist = r.vouchers.filter(function (v) { return listShown('vouchers', v.state === 'ACTIVE'); });
   if (r.vouchers.length) h += listShowHtml('vouchers', r.vouchers.length, vlist.length) +
     '<p class="hint list-show-hint">Active = can be used now. Inactive = off, not started, expired or quota full.</p>';
@@ -4207,7 +4219,7 @@ function saveVoucherForm() {
 loaders.sales = function () {
   return api('getSalesList').then(function (r) {
     r.sales.forEach(function (y) { if (y.parentId === undefined) y.parentId = null; });   // K179: null from the server can arrive as undefined
-    S.sales = r; S.loaded.sales = true; S.dirty.sales = false;
+    S.sales = r; S.loaded.sales = true; S.dirty.sales = false; S.loadedAt.sales = Date.now();
     S.unapplied = !!r.hasUnappliedChanges;
     updateChrome();
     renderSales();
@@ -4283,8 +4295,7 @@ function renderSales() {
   if (S.editSales) { renderSalesEditor(false); return; }
   var r = S.sales;
   var h = head('Sales', '<button type="button" class="btn small" id="btnSalesNew" data-act="sales-new">Add sales person</button>' + reloadBtn('sales'));
-  h += '<p class="muted">Give each sales person their own link. Orders placed through the link are counted for that person (see Profit). Order counts come from the orders pulled ' +
-    esc(r.lastPull ? 'up to ' + fmtDateTime(r.lastPull) : 'so far') + '. Tap "Edit and commission" to set the commission of a sales person.</p>';
+  h += '<p class="muted">Give each sales person their own link. Orders placed through the link are counted for that person (see Profit). Tap "Edit and commission" to set the commission of a sales person.</p>';
   if (!r.siteUrl) h += siteUrlNotice();
   if (!r.sales.length) h += emptyState('No sales people yet', 'Add a sales person to get a personal link.');
   else h += '<div class="sales-list" id="salesRows">' + r.sales.map(salesCard).join('') + '</div>';
@@ -4352,7 +4363,7 @@ function renderCommSetup() {
       '\'s orders is worked out with the rates of ' + esc(c.sales.parentName) + '. The rates here only decide the share of ' + nm +
       ' (never more than that total); ' + esc(c.sales.parentName) + ' gets the rest. When the commission of ' + esc(c.sales.parentName) + ' is off, these orders get no commission.</p>' : '') +
     checkBox('cm-on', 'Commission on for ' + c.sales.name, r.on) +
-    '<p class="hint check-hint">Off: orders of ' + nm + ' get no commission. Orders pulled while it is on keep their commission, even after a change. ' +
+    '<p class="hint check-hint">Off: orders of ' + nm + ' get no commission. Orders that came in while it was on keep their commission, even after a change. ' +
     'Rates are in rupiah. Empty boxes use the default, or Rp 0.</p>' +
     '<div id="cmBody"' + (r.on ? '' : ' hidden') + '>' +
     checkBox('cm-floor', 'The commission of one order cannot go below Rp 0', r.floorZero) +
@@ -4439,7 +4450,7 @@ function saveCommSetup() {
       c.rates = r.rates;
       renderCommSetup();
       markDirty('profit');
-      notify('ok', 'Commission of ' + c.sales.name + ' saved. It is used for orders pulled from now on.');
+      notify('ok', 'Commission of ' + c.sales.name + ' saved. It is used for orders that come in from now on.');
     });
   });
 }
@@ -4957,7 +4968,7 @@ function saveOrderCustomer() {
 loaders.customers = function () {
   var c = S.customers;
   return api('getCustomers', c.filter, c.page).then(function (r) {
-    c.data = r; c.page = r.page; S.loaded.customers = true; S.dirty.customers = false;
+    c.data = r; c.page = r.page; S.loaded.customers = true; S.dirty.customers = false; S.loadedAt.customers = Date.now();
     if (c.open) {
       var still = r.rows.filter(function (x) { return x.whatsapp === c.open.whatsapp; })[0];
       if (still) c.open = still;
@@ -5091,9 +5102,8 @@ function renderCustomers() {
   if (c.adding) { renderCustomerAdd(); return; }            // Stage 16
   if (c.open) { renderCustomerDetail(); return; }
   var n = (f.dateFrom ? 1 : 0) + (f.dateTo ? 1 : 0) + (f.sort && f.sort !== 'LAST' ? 1 : 0) + (f.tagIds && f.tagIds.length ? 1 : 0);
-  var h = head('Customers', (r.canTag ? '<button type="button" class="btn small" data-act="cust-add">Add customer</button><button type="button" class="btn secondary small" data-act="tags-manage">Manage tags</button>' : '') +
-    (ordersLimited() ? '' : pullBtn('customers')) + reloadBtn('customers'));
-  h += '<p class="muted">One line per WhatsApp number, from the pulled orders. Cancelled orders are not counted. Spent = what the customer paid for the items (after vouchers, without the unique code).</p>';
+  var h = head('Customers', (r.canTag ? '<button type="button" class="btn small" data-act="cust-add">Add customer</button><button type="button" class="btn secondary small" data-act="tags-manage">Manage tags</button>' : '') + reloadBtn('customers'));
+  h += '<p class="muted">One line per WhatsApp number. Cancelled orders are not counted. Spent = what the customer paid for the items (after vouchers, without the unique code).</p>';
   h += '<form id="custFilterForm" class="filters" data-form="cust-filter" novalidate>' +
     '<div class="search-row"><input id="cf-search" type="search" placeholder="Search name or WhatsApp" value="' + esc(f.search) + '" aria-label="Search customers">' +
     '<button type="submit" class="btn">Search</button></div>' +
@@ -5106,7 +5116,7 @@ function renderCustomers() {
     '<div class="btn-row"><button type="submit" class="btn">Show customers</button><button type="button" class="btn secondary" data-act="cust-reset">Reset filters</button></div>' +
     '</details></form>';
   if (r.fixedFromSheet) h += '<p class="notice notice-warn">The fixed sales people come from the Sheet copy, because the database could not be reached. Tap Reload later.</p>';
-  if (!r.rows.length) h += emptyState('No customers found', f.search || n ? 'Try a different search, or reset the filters.' : 'Customers appear here after orders are pulled.');
+  if (!r.rows.length) h += emptyState('No customers found', f.search || n ? 'Try a different search, or reset the filters.' : 'Customers appear here when orders come in.');
   else {
     h += custPickBar();                                   // Stage 16
     h += '<p class="muted list-count">' + plural(r.total, 'customer', 'customers') + '</p><div class="sales-list" id="custRows">' + r.rows.map(customerCard).join('') + '</div>';
@@ -9547,6 +9557,7 @@ function call(fn) {
   var token = args.shift();
   if (fn === 'viewProof') return edge('proof', { order_id: args[0] });
   if (PHOTO_CALLS[fn]) return edge('photo', { kind: PHOTO_CALLS[fn], id: args[0], base64: args[1] }, 90000);
+  if (fn === 'deleteProofsBulk') return edge('proofs_delete', { from: args[0], to: args[1], pending: !!args[2] }, 150000);    // Stage 17C-1
   if (fn === 'uploadQris') return edge('photo', { kind: 'qris', base64: args[0], qris: args[2] || '' }, 90000);
   return rpc('adm_call', { p_token: token, p_fn: fn, p_args: args }).then(function (r) {
     if (fn === 'waLink') return { text: r.text, url: 'https://wa.me/' + r.whatsapp + '?text=' + encodeURIComponent(r.text) };
@@ -9664,9 +9675,15 @@ function quietNow() {
   var a = document.activeElement;
   return busyCount === 0 && !$('modalRoot').firstChild && !S.sel.n && !S.selMode && !S.detail && !S.cancelled && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName));
 }
+// Stage 17C-1: Customers, Sales, Voucher and Review load again when the app comes back, unless a search or filter is being filled in
+function listQuiet(tab) {
+  if (['customers', 'vouchers', 'sales', 'reviews'].indexOf(tab) < 0) return false;
+  var box = $('screen-' + tab), q = box.querySelector('input[type="search"]'), f = tab === 'customers' ? S.customers.filter : tab === 'reviews' ? S.reviews.filter : null;
+  return !box.querySelector('details.filter-box[open]') && !(q && f && q.value.trim() !== (f.search || ''));
+}
 function refreshShown() {
   var cat = isCatalogScreen(S.tab);                                         // Stage 17B
-  if (!S.token || !quietNow() || (!cat && ['dashboard', 'orders', 'kitchen', 'store'].indexOf(S.tab) < 0) || (cat && catalogEditing())) return;
+  if (!S.token || !quietNow() || (!cat && ['dashboard', 'orders', 'kitchen', 'store'].indexOf(S.tab) < 0 && !listQuiet(S.tab)) || (cat && catalogEditing())) return;
   if (S.tab === 'store' && storeTyped()) return;
   var y = window.scrollY, tab = S.tab, open = !!($('ordersFilterBox') && $('ordersFilterBox').open);
   if (tab === 'orders' && open) return;
@@ -9772,7 +9789,7 @@ function moreEffect() {
     var s2 = list.filter(function (x) { return (x.salesId == null ? 'NONE' : String(x.salesId)) === v; }).length;
     todo = list.length - s2;
     out(s2, isAre(s2) + ' already with this sales person and will be skipped.');
-    lines.push('<li>Orders whose commission is already paid out are skipped.</li><li>The commission is worked out again with today\'s rates within the hour.</li>');
+    lines.push('<li>Orders whose commission is already paid out are skipped.</li><li>The commission is worked out again with today\'s rates.</li>');
   } else if (v) {
     var was = {};
     list.forEach(function (x) { was[x.whatsapp] = true; });
@@ -9877,6 +9894,36 @@ document.addEventListener('change', function (ev) {
       // Settings: the parts side by side
       '#settingsForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: start; } #settingsForm > .set-save-hint, #settingsForm > .editor-actions { grid-column: 1 / -1; }' +
     '}';
+  document.head.appendChild(st);
+})();
+
+/* ---------- Styles of Stage 17C-1: customers, sales, vouchers, reviews and profit on a wide screen ---------- */
+(function addStage17cStyles() {
+  var st = document.createElement('style');
+  st.id = 'ck-style-17c';
+  st.textContent =
+    '#screen-customers .pager, #screen-reviews .pager { justify-content: center; gap: 22px; } #btnProofPreview { margin-top: 12px; }' +
+    '@media (max-width: 480px) { #screen-customers > .screen-head .screen-actions:has(> :nth-child(3)) { flex: 1 1 100%; flex-wrap: nowrap; } #screen-customers > .screen-head .screen-actions:has(> :nth-child(3)) .btn { flex: 1 1 auto; padding: 0 8px; white-space: nowrap; } }' +
+    '@media (min-width: 900px) {' +
+      '#screen-customers .filters .btn-row .btn, #screen-reviews .filters .btn-row .btn, #screen-profit .filter-box .btn, #btnProofPreview, #btnProofDelete, #screen-sales .editor-actions .btn, #screen-vouchers .editor-actions .btn { flex: 0 0 auto; width: auto; min-width: 200px; }' +
+      '#commissionDetail .btn-row .btn, #pinForm .btn-row .btn, #screen-customers .panel .btn-row .btn { flex: 0 0 auto; min-width: 180px; }' +
+      '#screen-reviews .filter-box > .field { display: inline-block; width: 300px; margin-right: 16px; vertical-align: top; }' +
+      '#proofsForm, #proofPreview, #proofResult { max-width: 900px; }' +
+    '}' +
+    // lists side by side
+    '@media (min-width: 1000px) {' +
+      '#custRows, #salesRows, #reviewRows, #screen-profit .comm-list, #screen-customers .co-list { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); align-items: stretch; }' +
+      '#salesRows .sales-card, #reviewRows .review-card { display: flex; flex-direction: column; } #salesRows .sales-card .btn-row { margin-top: auto; padding-top: 10px; } #reviewRows .review-web { margin-top: auto; }' +
+      '#voucherRows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line-soft); } #voucherRows > * { border-top: 0; height: 100%; } #voucherRows > :last-child:nth-child(odd) { grid-column: 1 / -1; }' +
+      '#commissionResult:has(#commissionDetail) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: start; } #commissionOrders, #commissionUnpaid { grid-column: 1 / -1; }' +
+      // editors: the form on the left, sales page and commission next to it
+      '#screen-sales:has(#salesForm):not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 0 16px; align-items: start; }' +
+      '#screen-sales:has(#salesForm) > .detail-top, #screen-sales:has(#salesForm) > h1, #screen-sales:has(#salesForm) > .notice { grid-column: 1 / -1; justify-self: start; }' +
+      '#salesForm, #pinForm { grid-column: 1; } #commBox { grid-column: 2; grid-row: 3 / span 2; } #screen-sales:has(#salesForm) > .notice ~ #commBox { grid-row: 4 / span 2; }' +
+      '#screen-vouchers form.panel, #screen-customers form[data-form="cust-add"] { max-width: 900px; }' +
+    '}' +
+    // Profit: result panels in two columns, the commission below over the whole width
+    '@media (min-width: 1200px) { #profitResult { columns: 2; column-gap: 16px; } #profitResult > .panel { break-inside: avoid; } #salesReport th, #salesReport td { padding-left: 5px; padding-right: 5px; } #commissionPanel { margin-top: 14px; } }';
   document.head.appendChild(st);
 })();
 
