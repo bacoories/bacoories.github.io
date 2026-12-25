@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- Bacoories Admin - admin.html (Stage 17C-1, v33) -->
+<!-- Bacoories Admin - admin.html (Stage 17C-2, v34) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -460,7 +460,7 @@ tfoot th { border-top: 2px solid var(--line); color: var(--ink); }
 <div id="toastRoot" aria-live="polite"></div>
 
 <script>
-// BACOORIES ADMIN admin.html - Tahap 17C-1 (v33): the admin page without Apps Script
+// BACOORIES ADMIN admin.html - Tahap 17C-2 (v34): the admin page without Apps Script
 (function () {
 'use strict';
 
@@ -530,7 +530,10 @@ tfoot th { border-top: 2px solid var(--line); color: var(--ink); }
    (never while something is being edited).
    Stage 17C-1 (v33): Customers and tags, Sales (rates, PIN), Voucher, Profit with Sales commission, Review and Proofs work here
    too. Cost and commission of an order are worked out by the database the moment the order comes in, so nothing has to be
-   pulled any more. Still in the old admin: Bulk, Ingredients, Pages, Admin.
+   pulled any more.
+   Stage 17C-2 (v34): Bulk, Ingredients, Pages and Admin work here too, so every tab is on this page. New: Select in Bulk (status and
+   payment of many bulk orders), Edit many in Stock, On / Off in the lists of Pages (one tap, or many at once), and the four
+   screens use the whole width of a laptop. The old admin stays as a backup.
    ===================================================================== */
 
 var WEB = { url: 'https://wjqkybllzfshtfasvwib.supabase.co', key: 'sb_publishable_kVVIjZDJKJCdvwBEt8j9xA_wDGsK4zz' };      // public address and public key (safe to show)
@@ -1099,8 +1102,7 @@ function enterApp() {
   return run(loadMe).then(function (ok) {
     if (!ok) { showRetry(); return null; }
     if (!S.tabs.length) {
-      box.innerHTML = '<div class="empty"><strong>Your tabs are in the old admin</strong><p class="muted">None of your tabs is on this page yet.</p>' +
-        (S.oldAdmin ? '<a class="btn" href="' + esc(S.oldAdmin) + '" target="_blank" rel="noopener">Open the old admin</a>' : '') + '</div>';
+      box.innerHTML = '<div class="empty"><strong>No tabs yet</strong><p class="muted">You do not have access to any tab. Ask an admin who manages the Admin tab.</p></div>';
       return null;
     }
     box.hidden = true; box.innerHTML = '';
@@ -1147,7 +1149,33 @@ function needsLoad(name) {
     if (name === 'customers' && (c.open || c.manage || c.adding || Object.keys(c.picked).length)) return false;
     return Date.now() - (S.loadedAt[name] || 0) > FRESH_MS;
   }
+  if (TABS_17C2.indexOf(name) >= 0) {                                 // Stage 17C-2
+    if (!S.loaded[name]) return true;
+    if (tabEditing(name)) return false;
+    return !!S.dirty[name] || Date.now() - (S.loadedAt[name] || 0) > FRESH_MS;
+  }
   return !S.loaded[name] || !!S.dirty[name];
+}
+var TABS_17C2 = ['bulk', 'ingredients', 'pages', 'admins'];
+// Stage 17C-2: something is being edited, ticked or typed on this screen: never load over it
+function tabEditing(name) {
+  if (name === 'bulk') return !!(S.bulk.edit || S.bulk.picking || bkPickN());
+  if (name === 'ingredients') {
+    var i = S.ing, l = ingLocalGet();
+    return !!(i.edit || i.recipe || i.many || i.saving || i.confirmAt || (l && !l.synced));
+  }
+  if (name === 'pages') return !!(S.editCard || S.pagePick || formTyped('contactForm'));
+  if (name === 'admins') return formTyped('adminForm');
+  return false;
+}
+// a box or tick of this form is not as it was drawn
+function formTyped(id) {
+  var f = $(id);
+  return !!f && Array.prototype.some.call(f.elements, function (e) {
+    if (e.type === 'checkbox' || e.type === 'radio') return !e.hasAttribute('data-showpw') && e.checked !== e.defaultChecked;
+    if (e.tagName === 'SELECT') return false;
+    return e.tagName !== 'BUTTON' && e.tagName !== 'FIELDSET' && e.value !== e.defaultValue;
+  });
 }
 var FRESH_17C = ['profit', 'customers', 'vouchers', 'sales', 'reviews'];
 // Stage 17B: something of the menu, bundles, promos, layout or settings is being edited: never load over it
@@ -1181,7 +1209,7 @@ function showTab(name) {
     if (s) s.hidden = t[0] !== name;
   });
   markTabs();
-  document.body.classList.toggle('sel-on', name === 'orders' && !S.detail && S.sel.n > 0);   // Stage 17-0
+  document.body.classList.toggle('sel-on', (name === 'orders' && !S.detail && S.sel.n > 0) || (name === 'bulk' && !S.bulk.edit && bkPickN() > 0));   // Stage 17-0, 17C-2
   if ($('navTitle')) $('navTitle').textContent = tabText(name);      // Stage 16C: name of the open tab next to ☰
   navClose();
   window.scrollTo(0, 0);
@@ -3567,7 +3595,8 @@ var LINK_CHOICES = [{ v: '', t: 'No button' }, { v: 'tab:order', t: 'Order tab' 
 
 loaders.pages = function () {
   return api('getPages').then(function (r) {
-    S.pages = r; S.loaded.pages = true; S.dirty.pages = false;
+    if ($('contactForm')) $('contactForm').remove();                          // Stage 17C-2: Reload shows what is saved
+    S.pages = r; S.loaded.pages = true; S.dirty.pages = false; S.loadedAt.pages = Date.now();
     S.unapplied = !!r.hasUnappliedChanges; S.lastApplied = r.lastAppliedAt || null;
     if (S.editCard && S.editCard.id && !findBy(r.cards, S.editCard.id)) S.editCard = null;
     updateChrome();
@@ -3597,15 +3626,52 @@ function cardHint(c) {
   return '';
 }
 function pageRow(what, id, kindLabel, title, sub, on, i, n) {
-  var editAct = what === 'HOME' ? 'card-edit' : 'faq-edit';
+  var editAct = what === 'HOME' ? 'card-edit' : 'faq-edit', pick = S.pagePick && S.pagePick.what === what ? S.pagePick : null;
+  if (pick) {                                                                 // Stage 17C-2
+    return '<label class="row page-row fl-pick-row' + (pick.ids[id] ? ' is-picked' : '') + '"><input type="checkbox" data-page-pick value="' + id + '"' + (pick.ids[id] ? ' checked' : '') + '>' +
+      '<span class="item-main">' + (kindLabel ? '<span class="page-kind">' + esc(kindLabel) + '</span>' : '') + '<strong>' + esc(title) + '</strong></span>' + (on ? chip('ok', 'On') : chip('off', 'Off')) + '</label>';
+  }
   return '<div class="row page-row" data-page-row="' + what + '-' + id + '">' +
     '<span class="item-main">' + (kindLabel ? '<span class="page-kind">' + esc(kindLabel) + '</span>' : '') + '<strong>' + esc(title) + '</strong>' +
     (sub ? '<span class="muted small-text">' + esc(sub) + '</span>' : '') + '</span>' +
-    (on ? chip('ok', 'On') : chip('off', 'Off')) +
+    '<button type="button" class="page-sw" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" data-act="page-on" data-what="' + what + '" data-id="' + id + '" aria-label="Show ' + esc(title) + ' on the website">' +
+    '<span class="sw-track" aria-hidden="true"></span><span class="sw-text">' + (on ? 'On' : 'Off') + '</span></button>' +
     '<span class="page-btns">' +
     '<button type="button" class="btn secondary small" data-act="page-move" data-what="' + what + '" data-id="' + id + '" data-delta="-1" aria-label="Move ' + esc(title) + ' up"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
     '<button type="button" class="btn secondary small" data-act="page-move" data-what="' + what + '" data-id="' + id + '" data-delta="1" aria-label="Move ' + esc(title) + ' down"' + (i === n - 1 ? ' disabled' : '') + '>↓</button>' +
     '<button type="button" class="btn secondary small" data-act="' + editAct + '" data-id="' + id + '">Edit</button></span></div>';
+}
+// Stage 17C-2: cards or questions on / off, one or many
+function pageHeadBtns(what, n, add) {
+  if (S.pagePick && S.pagePick.what === what) return '<button type="button" class="btn small" data-act="page-many" data-what="' + what + '">Done</button>';
+  return add + (n > 1 ? '<button type="button" class="btn secondary small" data-act="page-many" data-what="' + what + '">Edit many</button>' : '');
+}
+function pagePickBar(what) {
+  var p = S.pagePick;
+  if (!p || p.what !== what) return '';
+  var n = Object.keys(p.ids).length, dis = n ? '' : ' disabled';
+  return '<div class="page-bar"><div class="cust-bar-top"><strong>' + (n ? plural(n, what === 'HOME' ? 'card' : 'question', what === 'HOME' ? 'cards' : 'questions') + ' ticked' : 'Tick what to change') + '</strong>' +
+    '<span class="cust-bar-links"><button type="button" class="link-btn" data-act="page-pick-all">Tick all</button><button type="button" class="link-btn" data-act="page-pick-none"' + dis + '>Clear</button></span></div>' +
+    '<div class="btn-row"><button type="button" class="btn small" data-act="page-many-set" data-on="1"' + dis + '>Turn on</button><button type="button" class="btn secondary small" data-act="page-many-set" data-on="0"' + dis + '>Turn off</button></div></div>';
+}
+function pagesSetActive(what, ids, on) {
+  return act(null, function () {
+    return api('setPagesActive', what, ids, on).then(function (r) {
+      if (what === 'HOME') S.pages.cards = r.items; else S.pages.faqs = r.items;
+      if (S.pagePick && S.pagePick.what === what) S.pagePick = null;
+      if (r.changed) pagesChanged();
+      var y = window.scrollY;
+      renderPages(); window.scrollTo(0, y);
+      notify('ok', r.changed ? plural(r.changed, what === 'HOME' ? 'card is' : 'question is', what === 'HOME' ? 'cards are' : 'questions are') + (on ? ' on' : ' off') + '. Tap Apply to website to update the website.' : 'Nothing changed.');
+    });
+  });
+}
+function pagePickRedraw() { var y = window.scrollY; renderPages(); window.scrollTo(0, y); }
+// the boxes of Contact keep what was typed while the lists above are drawn again
+function contactKeep(v) {
+  var f = $('contactForm'), out = {};
+  if (f) Array.prototype.forEach.call(f.querySelectorAll('input, textarea'), function (e) { if (v) { if (v[e.id] !== undefined) e.value = v[e.id]; } else if (e.value !== e.defaultValue) out[e.id] = e.value; });
+  return out;
 }
 function missingStarterKinds() {
   var have = {};
@@ -3614,16 +3680,17 @@ function missingStarterKinds() {
 }
 function renderPages() {
   if (S.editCard) { renderCardEditor(false); return; }
+  var typed = contactKeep();                                                  // Stage 17C-2
   var p = S.pages, h = head('Pages', reloadBtn('pages'));
   h += '<p class="muted">What buyers see on the Home, FAQ and Contact tabs of the website. Changes show after you tap Apply to website. ' +
     'A tab with nothing to show is hidden on the website. The Order tab stays the first page buyers see.</p>';
 
   h += '<div class="panel" id="homePanel"><div class="screen-head"><h2>Home cards</h2><div class="screen-actions">' +
-    '<button type="button" class="btn small" id="btnCardAdd" data-act="card-add">Add card</button></div></div>';
+    pageHeadBtns('HOME', p.cards.length, '<button type="button" class="btn small" id="btnCardAdd" data-act="card-add">Add card</button>') + '</div></div>';
   var cards = p.cards.slice().sort(byOrder);
   if (!cards.length) h += '<p class="muted">No cards yet, so the Home tab is hidden on the website.</p>';
   else {
-    h += '<p class="hint">Cards show on the Home tab from top to bottom. Use the arrows to change the order.</p><div class="rows" id="cardRows">' +
+    h += '<p class="hint">Cards show on the Home tab from top to bottom. Use the arrows to change the order.</p>' + pagePickBar('HOME') + '<div class="rows" id="cardRows">' +
       cards.map(function (c, i) { return pageRow('HOME', c.id, CARD_KINDS[c.kind].label, c.title || CARD_KINDS[c.kind].empty || CARD_KINDS[c.kind].label, cardHint(c), c.active, i, cards.length); }).join('') + '</div>';
   }
   var missing = missingStarterKinds();
@@ -3635,31 +3702,32 @@ function renderPages() {
   h += '</div>';
 
   h += '<div class="panel" id="faqPanel"><div class="screen-head"><h2>FAQ</h2><div class="screen-actions">' +
-    '<button type="button" class="btn small" id="btnFaqAdd" data-act="faq-add">Add question</button></div></div>';
+    pageHeadBtns('FAQ', p.faqs.length, '<button type="button" class="btn small" id="btnFaqAdd" data-act="faq-add">Add question</button>') + '</div></div>';
   var faqs = p.faqs.slice().sort(byOrder);
   if (!faqs.length) h += '<p class="muted">No questions yet, so the FAQ tab is hidden on the website.</p>';
   else {
-    h += '<p class="hint">Buyers tap a question to open its answer.</p><div class="rows" id="faqRows">' +
+    h += '<p class="hint">Buyers tap a question to open its answer.</p>' + pagePickBar('FAQ') + '<div class="rows" id="faqRows">' +
       faqs.map(function (f, i) { return pageRow('FAQ', f.id, '', f.question, f.answer.replace(/\s+/g, ' ').slice(0, 80) + (f.answer.length > 80 ? '…' : ''), f.active, i, faqs.length); }).join('') + '</div>';
   }
   h += '</div>';
 
   h += contactFormHtml(p.contact);
   $('screen-pages').innerHTML = h;
+  contactKeep(typed);
 }
 function contactFormHtml(c) {
   var ti = function (id, v, extra) { return textInput(id, v, 'autocomplete="off" autocapitalize="off" spellcheck="false" ' + (extra || '')); };
   return '<form id="contactForm" class="panel" data-form="contact" novalidate><h2>Contact</h2>' +
     '<p class="muted">Shown on the Contact tab of the website, as buttons in this order. Leave a box empty to hide it. ' +
     'When every box is empty, the Contact tab is hidden.</p>' +
-    field('ct-intro', 'Text at the top (optional)', textArea('ct-intro', c.intro, 500, 3)) +
+    '<div class="ct-grid">' + field('ct-intro', 'Text at the top (optional)', textArea('ct-intro', c.intro, 500, 3)) +
     field('ct-ig', 'Instagram', ti('ct-ig', c.instagram, 'placeholder="@yourname"'), 'Your @name or the full link.') +
     field('ct-yt', 'YouTube', ti('ct-yt', c.youtube, 'placeholder="@yourname"'), 'Your @name or the full link of your channel.') +
     field('ct-tt', 'TikTok', ti('ct-tt', c.tiktok, 'placeholder="@yourname"'), 'Your @name or the full link.') +
     field('ct-fb', 'Facebook', ti('ct-fb', c.facebook, 'placeholder="https://www.facebook.com/yourpage"')) +
     field('ct-wa', 'WhatsApp number', ti('ct-wa', c.whatsapp, 'inputmode="tel" placeholder="081234567890"'), 'Opens a WhatsApp chat with this number.') +
     field('ct-wach', 'WhatsApp Channel link', ti('ct-wach', c.waChannel, 'inputmode="url" placeholder="https://whatsapp.com/channel/..."')) +
-    field('ct-email', 'Email', ti('ct-email', c.email, 'inputmode="email" placeholder="name@example.com"')) +
+    field('ct-email', 'Email', ti('ct-email', c.email, 'inputmode="email" placeholder="name@example.com"')) + '</div>' +
     '<div class="editor-actions"><button type="submit" class="btn" id="btnSaveContact">Save contact</button></div></form>';
 }
 function saveContactForm() {
@@ -3670,6 +3738,7 @@ function saveContactForm() {
   return act($('btnSaveContact'), function () {
     return api('saveContact', data).then(function (r) {
       S.pages.contact = r.contact;
+      $('contactForm').remove();
       if (r.changed) pagesChanged();
       renderPages();
       notify('ok', r.changed ? 'Contact saved. Tap Apply to website to update the website.' : 'Contact saved (nothing changed).');
@@ -3732,7 +3801,7 @@ function renderCardEditor(scrollTop) {
   h += checkBox('cd-active', 'Show on website', v('active', true));
   h += '<div class="editor-actions"><button type="submit" class="btn" id="btnSaveCard">Save card</button></div></form>';
   if (k.photo) {
-    h += '<div class="panel">' + photoField('home', c ? c.photoUrl : '', !isNew, 'Save the card first, then add a photo.',
+    h += '<div class="panel" id="cardPhoto">' + photoField('home', c ? c.photoUrl : '', !isNew, 'Save the card first, then add a photo.',
       'Any photo from your phone works. It is shrunk to at most 1280 pixels and shown whole (not cropped). Two to four photos on the Home page are enough; more photos make the page slower.') +
       (c && c.photoUrl ? '<div class="btn-row"><button type="button" class="btn secondary" id="btnCardPhotoRemove" data-act="card-photo-remove">Remove photo</button></div>' : '') + '</div>';
   }
@@ -4572,7 +4641,7 @@ loaders.admins = function () {
     return api('getAdminSalesOptions');
   }).then(function (sales) {
     S.adminSales = sales || [];
-    S.loaded.admins = true; S.dirty.admins = false;
+    S.loaded.admins = true; S.dirty.admins = false; S.loadedAt.admins = Date.now();
     renderAdmins();
   });
 };
@@ -4581,7 +4650,7 @@ function renderAdmins() {
   h += '<p class="muted">Each admin only sees the tabs ticked for them, and the server refuses everything else. Anyone who can open this Admin tab can change the access of other admins, except depii.</p>';
   h += '<div class="rows" id="adminRows">' + S.admins.map(function (a) {
     return '<div class="row admin-row admin-card" data-admin="' + esc(a.name) + '"><span class="item-main"><strong>' + esc(a.name) + '</strong>' +
-      '<span class="muted small-text">Added ' + esc(fmtDate(a.createdAt)) + '</span>' +
+      (a.createdAt ? '<span class="muted small-text">Added ' + esc(fmtDate(a.createdAt)) + '</span>' : '') +
       '<span class="muted small-text">Access: ' + esc(accessSummary(a)) + (a.isOwner ? ' (cannot be limited)' : '') + '</span></span>' +
       '<span class="admin-chips">' + (a.isMe ? chip('info', 'You') : '') + (a.isOwner ? chip('plain', 'Owner') : '') + (a.active ? chip('ok', 'Active') : chip('off', 'Inactive')) + '</span>' +
       '<span class="admin-buttons">' +
@@ -4594,7 +4663,7 @@ function renderAdmins() {
     field('ad-pass', 'Password', '<input id="ad-pass" type="password" autocomplete="new-password">', 'Any password works, but it cannot be empty.') +
     '<label class="check"><input type="checkbox" data-showpw="ad-pass"> Show password</label>' +
     '<fieldset class="checks"><legend>Tabs this admin may open</legend>' + tabChecks('addTabs', allTabNames()) + '</fieldset>' +
-    scopeBlock('ad', 'profit', null) + scopeBlock('ad', 'orders', null) + costBlock('ad', false) +
+    '<div class="ad-scopes">' + scopeBlock('ad', 'profit', null) + scopeBlock('ad', 'orders', null) + costBlock('ad', false) + '</div>' +
     '<button type="submit" class="btn" id="btnAddAdmin">Add admin</button></form>';
   h += '<div class="panel"><h2>Your password</h2><button type="button" class="btn secondary" data-act="change-pw-open">Change my password</button></div>';
   $('screen-admins').innerHTML = h;
@@ -4698,7 +4767,7 @@ function submitChangePassword() {
 }
 function openMenu() {
   openModal('<h2 id="modalTitle">' + esc(S.name || 'Admin') + '</h2><p class="muted">You are logged in on this device for 7 days.</p>' +
-    '<div class="menu-list">' + (S.oldAdmin ? '<a class="btn secondary block" href="' + esc(S.oldAdmin) + '" target="_blank" rel="noopener">Other tabs (old admin)</a>' : '') +
+    '<div class="menu-list">' + (S.oldAdmin ? '<a class="btn secondary block" href="' + esc(S.oldAdmin) + '" target="_blank" rel="noopener">Old admin (backup)</a>' : '') +
     '<button type="button" class="btn secondary block" data-act="change-pw-open">Change my password</button>' +
     '<button type="button" class="btn secondary block" data-act="logout">Log out</button>' +
     '<button type="button" class="btn quiet block" data-modal="cancel">Close</button></div>');
@@ -5992,7 +6061,7 @@ function ingSavedSec() {
   return s === 'stock' || s === 'manage' ? s : 'cook';
 }
 function emptyIng() {
-  return { data: null, sec: ingSavedSec(), edit: null, recipe: null, cook: null, noRecipe: null,
+  return { data: null, sec: ingSavedSec(), edit: null, recipe: null, cook: null, noRecipe: null, many: null,
     stockSearch: '', recipeSearch: '', confirmAt: 0, confirmTimer: null, saveTimer: null, saving: false, again: false };
 }
 S.ing = emptyIng();
@@ -6246,7 +6315,7 @@ loaders.ingredients = function () {
     ingSetData(r);
     ingTakeNote(r.note);
     S.ing.edit = null; S.ing.recipe = null;
-    S.loaded.ingredients = true; S.dirty.ingredients = false;
+    S.loaded.ingredients = true; S.dirty.ingredients = false; S.loadedAt.ingredients = Date.now();
     renderIngredients();
   });
 };
@@ -6269,6 +6338,7 @@ function renderIngredients() {
   else if (i.sec === 'manage') h += manageHtml();
   else h += cookHtml();
   box.innerHTML = h;
+  stkManyBar();
 }
 
 /* ----- Cook ----- */
@@ -6278,10 +6348,10 @@ function cookHtml() {
   if (c.state === 'DONE') return cookDoneHtml(c);
   var k = ckCalc();
   var h = '<div class="panel ck-sum" id="ckSum">' + ckSumHtml(k.calc, false) + '</div>';
-  h += '<div class="panel"><div class="ck-head"><h2>Menu items in this cook</h2>' +
+  h += '<div class="panel" id="ckMenus"><div class="ck-head"><h2>Menu items in this cook</h2>' +
     '<button type="button" class="btn secondary small" data-act="ck-kitchen">Fill from Kitchen</button></div>' +
     '<p class="hint ck-kitchen-hint">Fill from Kitchen takes the pieces of the orders in PROCESSING and works out the batches ' +
-    '(rounded up to 0.1). It pulls the newest orders first, so it takes a little longer. You can change every number after.</p>';
+    '(rounded up to 0.1), always with the newest orders. You can change every number after.</p>';
   var opts = ingD().menus.filter(function (m) { return recipeOf(m.id) && !c.rows.some(function (r) { return r.flavorId === m.id; }); });
   if (!ingD().recipes.length) {
     h += '<p class="notice notice-warn">No recipes yet. Add the recipes of your menu items in Manage first.</p>';
@@ -6540,12 +6610,78 @@ function ckNew(btn) {
 /* ----- Stock ----- */
 function stockHtml() {
   var all = ingD().ingredients;
-  var h = '<div class="panel"><h2>Stock</h2><p class="muted">What is left of each ingredient. Tap an ingredient to add stock or set a new total. ' +
+  if (S.ing.many) return stkManyHtml();                                        // Stage 17C-2
+  var h = '<div class="panel" id="stkPanel"><div class="ck-head"><h2>Stock</h2>' +
+    (all.some(function (g) { return !g.unlimited; }) ? '<button type="button" class="btn secondary small" data-act="stk-many">Edit many</button>' : '') + '</div>' +
+    '<p class="muted">What is left of each ingredient. Tap an ingredient to add stock or set a new total. ' +
     'Below 0 shows in red.</p>';
   if (!all.length) return h + '<p class="notice notice-warn">No ingredients yet. Add them in Manage.</p></div>';
   h += '<input type="search" id="stk-search" placeholder="Search ingredients" value="' + esc(S.ing.stockSearch) + '" aria-label="Search ingredients" autocomplete="off">';
   h += '<div class="rows ing-list" id="stkRows">' + stockRowsHtml() + '</div></div>';
   return h;
+}
+/* ----- Stage 17C-2: the stock of many ingredients, one save ----- */
+var STK_MANY = [['ADD', 'Add'], ['USE', 'Use'], ['SET', 'New total']];
+var STK_MANY_HINT = { ADD: 'Type what came in, for example after shopping. It is added to the stock.', USE: 'Type what was used outside Cook. It is taken off the stock.',
+  SET: 'Type what you counted. It becomes the new stock.' };
+function stkManyHtml() {
+  var m = S.ing.many;
+  return '<div class="panel" id="stkManyPanel"><h2>Edit many</h2><div class="ing-seg" role="group" aria-label="What to do">' + STK_MANY.map(function (x) {
+      return '<button type="button" class="seg-btn' + (x[0] === m.mode ? ' is-current' : '') + '" data-act="stk-many-mode" data-mode="' + x[0] + '" aria-pressed="' + (x[0] === m.mode ? 'true' : 'false') + '">' + x[1] + '</button>';
+    }).join('') + '</div><p class="muted">' + STK_MANY_HINT[m.mode] + ' Leave the others empty.</p>' +
+    '<input type="search" id="stk-many-search" placeholder="Search ingredients" value="' + esc(m.search) + '" aria-label="Search ingredients" autocomplete="off">' +
+    '<div class="rows ing-list" id="stkManyRows">' + stkManyRows() + '</div></div>' +
+    '<div class="ck-done-bar" id="stkManyBar"><div class="btn-row"><button type="button" class="btn secondary" data-act="stk-many-cancel">Cancel</button>' +
+    '<button type="button" class="btn" id="btnStkMany" data-act="stk-many-save">Save</button></div></div>';
+}
+function stkManyList() { return ingD().ingredients.filter(function (g) { return !g.unlimited; }); }
+function stkManyRows() {
+  var m = S.ing.many, q = m.search.trim(), list = stkManyList().filter(function (g) { return matchQ(g.name, q); });
+  if (!list.length) return '<p class="muted ing-none">No ingredient matches "' + esc(q) + '".</p>';
+  return list.map(function (g) {
+    var c = stkManyCheck(g);
+    return '<label class="row stk-many-row"><span class="item-main"><strong>' + esc(g.name) + '</strong><span class="muted small-text" id="stkManyNow-' + g.id + '">' + stkManyNow(g, c) + '</span></span>' +
+      '<span class="stk-many-in"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" data-stk-many="' + g.id + '" class="' + (c.bad ? 'is-bad' : '') + '" value="' + esc(m.vals[g.id] || '') +
+      '" aria-label="' + esc(g.name) + ' in ' + esc(g.unit) + '"><span>' + esc(g.unit) + '</span></span></label>';
+  }).join('');
+}
+// what was typed for one ingredient -> {empty} | {bad: text} | {next: new stock}
+function stkManyCheck(g) {
+  var m = S.ing.many, p = ingParse(m.vals[g.id], 4);
+  if (p.empty) return { empty: true };
+  if (!p.ok) return { bad: p.tooMany ? 'Use at most 4 decimals' : 'Enter a number, for example 1250 or 1,5' };
+  if (m.mode !== 'SET' && p.units <= 0) return { bad: 'Must be more than 0' };
+  return { next: m.mode === 'ADD' ? g.stockU + p.units : m.mode === 'USE' ? g.stockU - p.units : p.units };
+}
+function stkManyNow(g, c) {
+  var now = '<span class="' + (g.stockU < 0 ? 'is-neg' : '') + '">' + qUnit(g.stockU, g.unit) + '</span>';
+  return c.empty ? 'Now ' + now : c.bad ? '<span class="ck-bad">' + c.bad + '</span>' : now + ' → <strong class="' + (c.next < 0 ? 'is-neg' : 'stk-next') + '">' + qUnit(c.next, g.unit) + '</strong>';
+}
+function stkManyTyped() { return stkManyList().filter(function (g) { return !stkManyCheck(g).empty; }); }
+function stkManyBar() { var b = $('btnStkMany'); if (b && S.ing.many) { var n = stkManyTyped().length; b.disabled = !n; b.textContent = n ? 'Save ' + plural(n, 'ingredient', 'ingredients') : 'Save'; } }
+function stkManySave() {
+  var m = S.ing.many, list = stkManyTyped(), bad = list.filter(function (g) { return stkManyCheck(g).bad; })[0];
+  if (!list.length) return Promise.resolve();
+  if (bad) {
+    m.search = ''; renderIngredients();
+    var inp = document.querySelector('[data-stk-many="' + bad.id + '"]');
+    if (inp) inp.focus();
+    notify('error', bad.name + ': ' + stkManyCheck(bad).bad.toLowerCase() + '.');
+    return Promise.resolve();
+  }
+  return act($('btnStkMany'), function () {
+    return api('saveStockMany', list.map(function (g) { return { id: g.id, mode: m.mode, amount: String(m.vals[g.id]).replace(/\s+/g, '') }; })).then(function (r) {
+      r.items.forEach(function (x) { var g = ingById(x.id); if (g) g.stockU = x.stockU; });
+      S.ing.many = null;
+      renderIngredients(); window.scrollTo(0, 0);
+      notify('ok', 'Stock of ' + plural(r.items.length, 'ingredient', 'ingredients') + ' saved.');
+    });
+  });
+}
+function stkManyCancel() {
+  var go = function () { S.ing.many = null; renderIngredients(); window.scrollTo(0, 0); };
+  if (!stkManyTyped().length) { go(); return Promise.resolve(); }
+  return confirmBox({ title: 'Leave without saving?', text: 'The amounts you typed are not saved yet.', ok: 'Leave', cancel: 'Stay', danger: true }).then(function (yes) { if (yes) go(); });
 }
 function matchQ(name, q) { return !q || String(name).toLowerCase().indexOf(q.toLowerCase()) >= 0; }
 function stockRowsHtml() {
@@ -6610,7 +6746,7 @@ function stkSave() {
 /* ----- Manage: lists ----- */
 function manageHtml() {
   var d = ingD();
-  var h = '<div class="panel"><div class="ck-head"><h2>Ingredients</h2><button type="button" class="btn small" data-act="ing-new">Add ingredient</button></div>';
+  var h = '<div class="ing-two"><div class="panel"><div class="ck-head"><h2>Ingredients</h2><button type="button" class="btn small" data-act="ing-new">Add ingredient</button></div>';
   h += '<p class="muted">Name, unit and parts of each ingredient. There is no conversion between units (1 kg is not 1000 g here).</p>';
   if (!d.ingredients.length) h += emptyState('No ingredients yet', 'Add your first ingredient, for example Butter (g) or Egg (pcs) with the parts Yolk and White.');
   else {
@@ -6624,9 +6760,9 @@ function manageHtml() {
   }
   h += '</div>';
   h += '<div class="panel"><h2>Recipes</h2><p class="muted">One recipe per menu item, for 1 batch. Tap a menu item to make or change its recipe.</p>';
-  if (!d.menus.length) return h + '<p class="notice notice-warn">No menu items yet (Menu tab).</p></div>';
+  if (!d.menus.length) return h + '<p class="notice notice-warn">No menu items yet (Menu tab).</p></div></div>';
   h += '<input type="search" id="rc-search" placeholder="Search menu items" value="' + esc(S.ing.recipeSearch) + '" aria-label="Search menu items" autocomplete="off">';
-  h += '<div class="rows ing-list" id="rcRows">' + recipeRowsHtml() + '</div></div>';
+  h += '<div class="rows ing-list" id="rcRows">' + recipeRowsHtml() + '</div></div></div>';
   return h;
 }
 function recipeRowsHtml() {
@@ -6832,6 +6968,17 @@ EXTRA_ACTIONS['ck-kitchen'] = function (el) { ckKitchen(el); };
 EXTRA_ACTIONS['ck-done'] = function (el) { ckDone(el); };
 EXTRA_ACTIONS['ck-new'] = function (el) { ckNew(el); };
 EXTRA_ACTIONS['stk-open'] = function (el) { stkOpen(el); };
+EXTRA_ACTIONS['stk-many'] = function () { S.ing.many = { mode: 'ADD', vals: {}, search: '' }; renderIngredients(); };
+EXTRA_ACTIONS['stk-many-mode'] = function (el) { S.ing.many.mode = el.getAttribute('data-mode'); var y = window.scrollY; renderIngredients(); window.scrollTo(0, y); };
+EXTRA_ACTIONS['stk-many-save'] = function () { stkManySave(); };
+EXTRA_ACTIONS['stk-many-cancel'] = function () { stkManyCancel(); };
+document.addEventListener('keydown', function (ev) {                       // Enter = the next ingredient
+  var t = ev.target;
+  if (ev.key !== 'Enter' || !t.matches || !t.matches('[data-stk-many]')) return;
+  ev.preventDefault();
+  var all = Array.prototype.slice.call(document.querySelectorAll('[data-stk-many]')), next = all[all.indexOf(t) + 1];
+  if (next) next.focus(); else t.blur();
+});
 EXTRA_ACTIONS['ing-new'] = function () { ingEditOpen(null); };
 EXTRA_ACTIONS['ing-edit'] = function (el) { ingEditOpen(Number(el.getAttribute('data-id'))); };
 EXTRA_ACTIONS['ing-back'] = function () { S.ing.edit = null; renderIngredients(); window.scrollTo(0, 0); };
@@ -6854,6 +7001,13 @@ document.addEventListener('input', function (ev) {
     (S.ing.cook ? S.ing.cook.rows : []).forEach(function (r) { if (r.flavorId === fid) r.raw = t.value; });
     ckChanged();
     ckRefresh();
+  } else if (t.matches('[data-stk-many]') && S.ing.many) {
+    var mg = ingById(Number(t.getAttribute('data-stk-many')));
+    S.ing.many.vals[mg.id] = t.value;
+    var mc = stkManyCheck(mg);
+    t.classList.toggle('is-bad', !!mc.bad); $('stkManyNow-' + mg.id).innerHTML = stkManyNow(mg, mc); stkManyBar();
+  } else if (t.id === 'stk-many-search' && S.ing.many) {
+    S.ing.many.search = t.value; $('stkManyRows').innerHTML = stkManyRows();
   } else if (t.id === 'stk-search') {
     S.ing.stockSearch = t.value; if ($('stkRows')) $('stkRows').innerHTML = stockRowsHtml();
   } else if (t.id === 'rc-search') {
@@ -7528,6 +7682,11 @@ var ACTIONS = {
   'card-delete': function () { deleteCard(); },
   'card-photo-remove': function () { removeCardPhoto(); },
   'page-move': function (el) { movePageItem(el); },
+  'page-on': function (el) { pagesSetActive(el.getAttribute('data-what'), [Number(el.getAttribute('data-id'))], el.getAttribute('aria-checked') !== 'true'); },      // Stage 17C-2
+  'page-many': function (el) { var w = el.getAttribute('data-what'); S.pagePick = S.pagePick && S.pagePick.what === w ? null : { what: w, ids: {} }; pagePickRedraw(); },
+  'page-pick-all': function () { (S.pagePick.what === 'HOME' ? S.pages.cards : S.pages.faqs).forEach(function (x) { S.pagePick.ids[x.id] = true; }); pagePickRedraw(); },
+  'page-pick-none': function () { S.pagePick.ids = {}; pagePickRedraw(); },
+  'page-many-set': function (el) { pagesSetActive(S.pagePick.what, Object.keys(S.pagePick.ids).map(Number), el.getAttribute('data-on') === '1'); },
   'faq-add': function () { openFaq(null); },
   'faq-edit': function (el) { openFaq(Number(el.getAttribute('data-id'))); },
   'faq-delete': function () { deleteFaqItem(); },
@@ -7617,6 +7776,9 @@ document.addEventListener('change', function (ev) {
     t.getAttribute('data-showpw').split(',').forEach(function (id) { var i = $(id); if (i) i.type = t.checked ? 'text' : 'password'; });
   } else if (t.matches && t.matches('input[data-preview]')) {
     previewLocalPhoto(t);
+  } else if (t.matches && t.matches('[data-page-pick]') && S.pagePick) {              // Stage 17C-2
+    if (t.checked) S.pagePick.ids[t.value] = true; else delete S.pagePick.ids[t.value];
+    pagePickRedraw();
   } else if (t.matches && t.matches('[data-list-show]')) {
     setListShow(t);
   } else if (t.matches && t.matches('[data-adv-all]')) {
@@ -7687,7 +7849,7 @@ document.addEventListener('keydown', function (ev) {
 var BK_PAY = [['CASH_COD', 'Cash (COD)'], ['QRIS', 'QRIS'], ['BCA', 'Bank transfer']];
 var BK_LOGOS = ['https://bacoories.github.io/logo-receipt.png', 'https://bacoories.github.io/logo.png'];
 function emptyBulk() {
-  return { filter: { statuses: [], paymentStatus: '', search: '', dateFrom: '', dateTo: '', completedUnpaid: false }, page: 1, data: null, opts: null, edit: null, snap: '' };
+  return { filter: { statuses: [], paymentStatus: '', search: '', dateFrom: '', dateTo: '', completedUnpaid: false }, page: 1, data: null, opts: null, edit: null, snap: '', picking: false, pick: {} };
 }
 S.bulk = emptyBulk();
 
@@ -7794,7 +7956,7 @@ loaders.bulk = function () {
   var b = S.bulk;
   return Promise.all([api('getBulkList', b.filter, b.page), api('getBulkOptions'), bulkExtrasCall()]).then(function (res) {
     b.data = res[0]; b.page = res[0].page; b.opts = res[1]; b.extras = res[2];
-    S.loaded.bulk = true; S.dirty.bulk = false;
+    S.loaded.bulk = true; S.dirty.bulk = false; S.loadedAt.bulk = Date.now();
     renderBulk();
   });
 };
@@ -7819,15 +7981,79 @@ function renderBulk() {
   if (!r.rows.length) {
     h += emptyState('No bulk orders found', n || f.search ? 'Try different filters, or reset them.' : 'Tap New bulk order to type in the first one.');
   } else {
-    h += '<p class="muted list-count">' + plural(r.total, 'bulk order', 'bulk orders') + ', newest first</p><div class="rows" id="bulkRows">' +
+    h += '<div class="count-row"><p class="muted list-count">' + plural(r.total, 'bulk order', 'bulk orders') + ', newest first</p>' +
+      '<button type="button" class="btn secondary small sel-mode" id="bkMode" data-act="bk-mode">Select</button></div>' +
+      '<div class="sel-tools"><label class="check sel-page"><input type="checkbox" id="bkPage"> Select all on this page</label></div><div class="rows" id="bulkRows">' +
       r.rows.map(bulkCard).join('') + '</div>';
     if (r.totalPages > 1) {
       h += '<div class="pager"><button type="button" class="btn secondary" data-act="bk-prev"' + (r.page <= 1 ? ' disabled' : '') + '>Previous</button>' +
         '<span class="muted">Page ' + r.page + ' of ' + r.totalPages + '</span>' +
         '<button type="button" class="btn secondary" data-act="bk-next"' + (r.page >= r.totalPages ? ' disabled' : '') + '>Next</button></div>';
     }
+    h += bkBarHtml();
   }
   $('screen-bulk').innerHTML = h;
+  bkSync();
+}
+/* ---------- Stage 17C-2: many bulk orders at once (the ticks show after Select, like in Orders) ---------- */
+function bkPickN() { return S.bulk ? Object.keys(S.bulk.pick).length : 0; }
+function bkBarHtml() {
+  return '<div class="sel-bar" id="bkBar" role="region" aria-label="Selected bulk orders" hidden><div class="sel-in">' +
+    '<div class="sel-top"><strong id="bkCount" aria-live="polite">0 selected</strong><button type="button" class="link-btn sel-clear" data-act="bk-clear">Clear</button></div>' +
+    '<div class="sel-acts"><select id="bkManyStatus" class="sel-status" aria-label="Change the status of the selected bulk orders"><option value="">Change status</option>' +
+    STATUSES.map(function (s) { return '<option value="' + s + '">' + esc(label(s)) + '</option>'; }).join('') + '</select>' +
+    '<button type="button" class="btn small sel-paid" data-act="bk-many-pay" data-value="PAID">Mark paid</button>' +
+    '<button type="button" class="btn small secondary sel-unpaid" data-act="bk-many-pay" data-value="UNPAID">Mark unpaid</button></div></div></div>';
+}
+// the ticks, the page box and the bar follow S.bulk.pick (nothing is redrawn)
+function bkSync() {
+  var b = S.bulk, rows = (b.data && b.data.rows) || [], n = bkPickN(), here = 0, box = $('screen-bulk');
+  box.classList.toggle('picking', b.picking);
+  if ($('bkMode')) { $('bkMode').textContent = b.picking ? 'Cancel' : 'Select'; $('bkMode').setAttribute('aria-pressed', b.picking ? 'true' : 'false'); }
+  rows.forEach(function (o) {
+    var on = !!b.pick[o.bulkId], card = box.querySelector('[data-bk-card="' + o.bulkId + '"]');
+    if (on) { here++; b.pick[o.bulkId] = o; }
+    if (!card) return;
+    card.classList.toggle('is-picked', on);
+    card.querySelector('[data-bk-pick]').checked = on;
+  });
+  if ($('bkPage')) { $('bkPage').checked = rows.length > 0 && here === rows.length; $('bkPage').indeterminate = here > 0 && here < rows.length; }
+  var bar = $('bkBar');
+  if (bar) {
+    bar.hidden = n === 0;
+    $('bkCount').textContent = n + ' selected' + (n > here ? ' (' + (n - here) + ' on other pages)' : '');
+    if (n && bar.offsetHeight) document.body.style.setProperty('--selbar-h', bar.offsetHeight + 'px');
+  }
+  document.body.classList.toggle('sel-on', S.tab === 'bulk' && !b.edit && n > 0 && !!bar);
+}
+function bkPickSet(o, on) {
+  if (!o) return;
+  if (on && !S.bulk.pick[o.bulkId] && bkPickN() >= 200) { notify('error', 'You can select up to 200 bulk orders at once.'); return; }
+  if (on) S.bulk.pick[o.bulkId] = o; else delete S.bulk.pick[o.bulkId];
+}
+function bkPickEnd() { S.bulk.pick = {}; S.bulk.picking = false; }
+function nBulk(n) { return plural(n, 'bulk order', 'bulk orders'); }
+function bulkMany(what, value) {
+  if (busyCount > 0) return Promise.resolve();
+  var key = what === 'PAY' ? 'paymentStatus' : 'status', word = what === 'PAY' ? label(value).toLowerCase() : label(value);
+  var list = Object.keys(S.bulk.pick).map(function (k) { return S.bulk.pick[k]; }), todo = list.filter(function (o) { return o[key] !== value; }), same = list.length - todo.length;
+  if (!todo.length) { notify('error', 'All selected bulk orders are already ' + word + '.'); return Promise.resolve(); }
+  var lines = todo.slice(0, 12).map(function (o) { return { text: o.bulkNo + ' · ' + o.name + ': ' + label(o[key]) + ' → ' + label(value) }; });
+  if (todo.length > 12) lines.push({ text: '… and ' + (todo.length - 12) + ' more' });
+  if (same) lines.push({ text: nBulk(same) + ' ' + isAre(same) + ' already ' + word + ' and will be skipped.' });
+  return confirmLines({ title: what === 'PAY' ? 'Mark ' + nBulk(todo.length) + ' as ' + word + '?' : 'Change ' + nBulk(todo.length) + ' to ' + word + '?', lines: lines,
+    ok: what === 'PAY' ? 'Mark ' + word : 'Change', danger: value === 'CANCELLED' || value === 'UNPAID' }).then(function (yes) {
+    if (!yes) return null;
+    return act(null, function () {
+      return api('setBulkMany', todo.map(function (o) { return o.bulkId; }), what, value).then(function (r) {
+        bkPickEnd(); bulkChanged();
+        return loaders.bulk().then(function () {
+          notify(r.gone ? 'error' : 'ok', nBulk(r.changed) + (what === 'PAY' ? ' marked as ' : ' changed to ') + word + (same + r.same ? ', ' + (same + r.same) + ' already ' + word : '') +
+            (r.gone ? ', ' + r.gone + ' not found any more' : '') + '.');
+        });
+      });
+    });
+  });
 }
 function bulkLinesHtml(lines) {
   if (!lines || !lines.length) return '';
@@ -7841,7 +8067,9 @@ function bulkSalesChips(o) {
   return chip('plain', 'Sales ' + o.salesName) + (o.mainName ? chip('plain', 'Main ' + o.mainName) : '');
 }
 function bulkCard(o) {
-  return '<div class="order-card bk-card" data-bk-card="' + o.bulkId + '">' +
+  var picked = !!S.bulk.pick[o.bulkId];                                       // Stage 17C-2
+  return '<div class="order-card bk-card has-pick' + (picked ? ' is-picked' : '') + '" data-bk-card="' + o.bulkId + '">' +
+    '<label class="oc-pick"><input type="checkbox" data-bk-pick="' + o.bulkId + '"' + (picked ? ' checked' : '') + ' aria-label="Select ' + esc(o.bulkNo) + ' of ' + esc(o.name) + '"></label><div class="oc-body">' +
     '<button type="button" class="row order-row" data-act="bk-open" data-id="' + o.bulkId + '">' +
     '<span class="order-top"><strong class="order-name">' + esc(o.name) + '</strong><span class="amt">' + esc(fmtRp(o.total)) + '</span></span>' +
     '<span class="order-meta"><span>' + esc(o.bulkNo) + '</span><span>' + esc(fmtDateTime(o.placedOn)) + '</span><span>' + esc(plural(o.pcs, 'pc', 'pcs')) + '</span></span>' +
@@ -7854,7 +8082,7 @@ function bulkCard(o) {
     (o.paymentStatus === 'PAID'
       ? '<button type="button" class="tl-btn" data-act="bk-pay" data-id="' + o.bulkId + '" data-value="UNPAID">Mark as unpaid</button>'
       : '<button type="button" class="tl-btn is-primary" data-act="bk-pay" data-id="' + o.bulkId + '" data-value="PAID">Mark as paid</button>') +
-    '</div></div>';
+    '</div></div></div>';
 }
 function bulkRow(id) { return ((S.bulk.data && S.bulk.data.rows) || []).filter(function (r) { return String(r.bulkId) === String(id); })[0]; }
 function bulkChanged() { markDirty('kitchen', 'profit'); S.commission.data = null; }
@@ -8133,7 +8361,7 @@ function renderBulkEditor(scrollTop) {
       (d.status === 'CANCELLED' ? '<button type="button" class="btn danger" id="btnBulkDelete" data-act="bk-delete">Delete for good</button>' : '') + '</div>';
   }
   h += '<form id="bulkForm" data-form="bulk" novalidate>';
-  h += '<div class="panel"><h2>Buyer and order</h2>' +
+  h += '<div class="bk-col"><div class="panel" id="bkBuyer"><h2>Buyer and order</h2><div class="bk-buyer">' +
     field('bk-name', 'Name', '<input id="bk-name" type="text" maxlength="60" autocomplete="off" data-bk-field="name" value="' + esc(m.name) + '">') +
     field('bk-wa', 'WhatsApp (optional)', '<input id="bk-wa" type="text" inputmode="tel" autocomplete="off" data-bk-field="whatsapp" value="' + esc(m.whatsapp) + '" placeholder="081234567890">', 'Only for you; it is never shown on the receipt.') +
     field('bk-placed', 'Placed on', '<input id="bk-placed" type="datetime-local" data-bk-field="placedOn" value="' + esc(m.placedOn) + '">', 'WIB. Profit and the sales commission use this date.') +
@@ -8145,22 +8373,23 @@ function renderBulkEditor(scrollTop) {
     field('bk-note', 'Note for the buyer (optional)', textArea('bk-note', m.buyerNote, 300, 2).replace('<textarea', '<textarea data-bk-field="buyerNote"'),
       'Shown on the receipt as "Your note", for example the date it must be ready.') +
     field('bk-anote', 'Admin note (optional)', textArea('bk-anote', m.adminNote, 500, 2).replace('<textarea', '<textarea data-bk-field="adminNote"'), 'Only admins see it.') +
-    '</div>';
-  h += '<div class="panel" id="bkSales"><h2>Sales and commission</h2><div id="bkSalesBody">' + bulkSalesHtml(m) + '</div></div>';
+    '</div></div>';
   h += '<div class="panel" id="bkItems"><h2>Items</h2><p class="muted">Singles and bundles may be mixed. The order of the lines is the order on the receipt.</p>' +
     '<div id="bkLines">' + m.lines.map(function (l, i) { return bulkLineHtml(l, i, m.lines.length); }).join('') + '</div>' +
     '<div class="bk-add"><button type="button" class="btn secondary" data-act="bk-add" data-kind="SINGLE">+ Add single</button>' +
     '<button type="button" class="btn secondary" data-act="bk-add" data-kind="BUNDLE">+ Add bundle</button></div>' +
     '<div class="bk-disc">' + field('bk-disc', 'Same discount for all: −Rp', '<span class="search-row"><input id="bk-disc" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 3000">' +
       '<button type="button" class="btn secondary" data-act="bk-disc">Apply</button></span>',
-      'Bulk price of every line = normal price minus this: per pcs for singles, per bundle for bundles.') + '</div></div>';
+      'Bulk price of every line = normal price minus this: per pcs for singles, per bundle for bundles.') + '</div></div></div>';
+  h += '<div class="bk-col bk-side"><div class="panel" id="bkSales"><h2>Sales and commission</h2><div id="bkSalesBody">' + bulkSalesHtml(m) + '</div></div>';
   h += '<div class="panel" id="bkSum"><h2>Total</h2><div id="bkSumBody">' + bulkSummaryHtml(m) + '</div></div>';
   if (d && !d.costHidden && d.cost !== null && d.cost !== undefined) {
     h += '<div class="panel" id="bkCost"><h2>Cost and profit</h2>' + dl([['Cost', esc(fmtRp(d.cost))], ['Profit', '<strong>' + esc(fmtRp(d.profit)) + '</strong>']]) +
       '<p class="hint">As saved. The cost per pcs of a menu item is kept from when it was first added to this bulk order.</p></div>';
   }
-  h += '<div class="editor-actions"><button type="submit" class="btn" id="btnSaveBulk">' + (d ? 'Save changes' : 'Save bulk order') + '</button></div></form>';
+  h += '<div class="editor-actions"><button type="submit" class="btn" id="btnSaveBulk">' + (d ? 'Save changes' : 'Save bulk order') + '</button></div></div></form>';
   $('screen-bulk').innerHTML = h;
+  document.body.classList.remove('sel-on');
   if (scrollTop) window.scrollTo(0, 0);
 }
 function bulkRerenderLines(focusId) {
@@ -8648,6 +8877,9 @@ function readBulkSettings() {
 }
 
 EXTRA_ACTIONS['bk-new'] = function () { bulkOpen(null); };
+EXTRA_ACTIONS['bk-mode'] = function () { var on = !S.bulk.picking; bkPickEnd(); S.bulk.picking = on; bkSync(); };
+EXTRA_ACTIONS['bk-clear'] = function () { S.bulk.pick = {}; bkSync(); };
+EXTRA_ACTIONS['bk-many-pay'] = function (el) { bulkMany('PAY', el.getAttribute('data-value')); };
 EXTRA_ACTIONS['bk-open'] = function (el) { bulkOpen(Number(el.getAttribute('data-id'))); };
 EXTRA_ACTIONS['bk-back'] = function () { bulkBack(); };
 EXTRA_ACTIONS['bk-add'] = function (el) { bulkAdd(el.getAttribute('data-kind')); };
@@ -8658,12 +8890,13 @@ EXTRA_ACTIONS['bk-allcom'] = function () { bulkAllCom(); };
 EXTRA_ACTIONS['bk-pay'] = function (el) { bulkPay(el); };
 EXTRA_ACTIONS['bk-receipt'] = function () { bulkReceipt(); };
 EXTRA_ACTIONS['bk-delete'] = function () { bulkDelete(); };
-EXTRA_ACTIONS['bk-reset'] = function () { S.bulk.filter = emptyBulk().filter; S.bulk.page = 1; act(null, function () { return loaders.bulk(); }); };
+EXTRA_ACTIONS['bk-reset'] = function () { bkPickEnd(); S.bulk.filter = emptyBulk().filter; S.bulk.page = 1; act(null, function () { return loaders.bulk(); }); };
 EXTRA_ACTIONS['bk-prev'] = function () { S.bulk.page = Math.max(1, S.bulk.page - 1); act(null, function () { return loaders.bulk(); }); };
 EXTRA_ACTIONS['bk-next'] = function () { S.bulk.page = S.bulk.page + 1; act(null, function () { return loaders.bulk(); }); };
 Object.keys(EXTRA_ACTIONS).forEach(function (k) { if (k.indexOf('bk-') === 0) ACTIONS[k] = EXTRA_ACTIONS[k]; });   // ACTIONS was filled before this part
 EXTRA_FORMS['bulk'] = function () { bulkSave(); };
 EXTRA_FORMS['bk-filter'] = function () {
+  bkPickEnd();
   var f = S.bulk.filter;
   f.search = $('bk-search').value.trim(); f.paymentStatus = $('bk-pay').value;
   f.statuses = STATUSES.filter(function (s) { var cb = document.querySelector('[data-bk-st][value="' + s + '"]'); return !!(cb && cb.checked); });
@@ -8677,7 +8910,10 @@ document.addEventListener('input', function (ev) {
 document.addEventListener('change', function (ev) {
   var t = ev.target;
   if (!t || !t.matches) return;
-  if (t.matches('[data-bk-card-status]')) bulkCardStatus(t);
+  if (t.matches('[data-bk-pick]')) { bkPickSet(bulkRow(t.getAttribute('data-bk-pick')), t.checked); bkSync(); }
+  else if (t.id === 'bkPage') { S.bulk.data.rows.forEach(function (o) { bkPickSet(o, t.checked); }); bkSync(); }
+  else if (t.id === 'bkManyStatus') { var to = t.value; t.value = ''; if (to) bulkMany('STATUS', to); }
+  else if (t.matches('[data-bk-card-status]')) bulkCardStatus(t);
   else if (t.closest && t.closest('#bulkForm')) bulkChangeEvent(t);
 });
 
@@ -8696,7 +8932,7 @@ function dashBulkHtml(b) {
 }
 addAction('dash-bulk', function (el) {
   var kind = el.getAttribute('data-kind'), b = S.bulk;
-  b.filter = emptyBulk().filter; b.page = 1; b.edit = null;
+  b.filter = emptyBulk().filter; b.page = 1; b.edit = null; bkPickEnd();
   var rg = S.dash && S.dash.range;
   if (rg && rg.mode !== 'ALL') { b.filter.dateFrom = rg.from || ''; b.filter.dateTo = rg.to || ''; }
   if (kind === 'completedUnpaid') b.filter.completedUnpaid = true; else b.filter.statuses = [kind];
@@ -9493,6 +9729,9 @@ addAction('sel-wa', function () { selWhatsApp(); });
    ===================================================================== */
 var ERROR_TEXT = {
   SESSION_EXPIRED: 'Your session has expired. Please log in again.',
+  OWNER_PROTECTED: 'This admin always has full access. It cannot be limited or deactivated.',
+  INVALID_TABS: 'Choose at least one tab from the list.',
+  BUSY: 'Busy, please try again.',
   LOGIN_FAILED: 'Wrong name or password.',
   LOGIN_LOCKED: 'Too many wrong passwords. Please try again in 15 minutes.',
   NO_ACCESS: 'You do not have access to this screen. Ask an admin who manages the Admins tab.',
@@ -9543,7 +9782,7 @@ function edge(action, extra, ms) {
   });
 }
 // Stage 17B: photos go through the Edge Function (up to 90 seconds on a slow phone connection)
-var PHOTO_CALLS = { uploadFlavorPhoto: 'flavor', uploadPackagePhoto: 'package', uploadChoicePhoto: 'choice', uploadPickIcon: 'pick' };
+var PHOTO_CALLS = { uploadFlavorPhoto: 'flavor', uploadPackagePhoto: 'package', uploadChoicePhoto: 'choice', uploadPickIcon: 'pick', uploadHomePhoto: 'home' };
 // call('getOrderDetail', token, orderId): the same way of calling as in the old admin
 function call(fn) {
   var args = Array.prototype.slice.call(arguments, 1).map(clean);
@@ -9677,8 +9916,8 @@ function quietNow() {
 }
 // Stage 17C-1: Customers, Sales, Voucher and Review load again when the app comes back, unless a search or filter is being filled in
 function listQuiet(tab) {
-  if (['customers', 'vouchers', 'sales', 'reviews'].indexOf(tab) < 0) return false;
-  var box = $('screen-' + tab), q = box.querySelector('input[type="search"]'), f = tab === 'customers' ? S.customers.filter : tab === 'reviews' ? S.reviews.filter : null;
+  if (['customers', 'vouchers', 'sales', 'reviews'].concat(TABS_17C2).indexOf(tab) < 0 || tabEditing(tab)) return false;
+  var box = $('screen-' + tab), q = box.querySelector('input[type="search"]'), f = tab === 'customers' ? S.customers.filter : tab === 'reviews' ? S.reviews.filter : tab === 'bulk' ? S.bulk.filter : null;
   return !box.querySelector('details.filter-box[open]') && !(q && f && q.value.trim() !== (f.search || ''));
 }
 function refreshShown() {
@@ -9924,6 +10163,69 @@ document.addEventListener('change', function (ev) {
     '}' +
     // Profit: result panels in two columns, the commission below over the whole width
     '@media (min-width: 1200px) { #profitResult { columns: 2; column-gap: 16px; } #profitResult > .panel { break-inside: avoid; } #salesReport th, #salesReport td { padding-left: 5px; padding-right: 5px; } #commissionPanel { margin-top: 14px; } }';
+  document.head.appendChild(st);
+})();
+
+/* ---------- Styles of Stage 17C-2: bulk orders, ingredients, pages and admins ---------- */
+(function addStage17c2Styles() {
+  var st = document.createElement('style');
+  st.id = 'ck-style-17c2';
+  st.textContent =
+    '#screen-bulk:not(.picking) .oc-pick, #screen-bulk:not(.picking) .sel-tools { display: none; } #screen-bulk:not(.picking) .oc-body { width: 100%; }' +
+    '#screen-bulk:not(.picking) .order-card.has-pick .order-row, #screen-bulk:not(.picking) .order-card.has-pick .order-status, #screen-bulk:not(.picking) .order-card.has-pick .order-tools { padding-left: 14px; }' +
+    '#bulkForm { display: flex; flex-direction: column; } #bulkForm .bk-col { display: contents; } #bulkForm .panel { order: 5; min-width: 0; }' +
+    '#bulkForm #bkBuyer { order: 1; } #bulkForm #bkSales { order: 2; } #bulkForm #bkItems { order: 3; } #bulkForm #bkSum { order: 4; } #bulkForm .editor-actions { order: 6; }' +
+    // stock of many ingredients
+    '.stk-many-row { cursor: text; align-items: center; } .stk-many-in { flex: 0 0 auto; display: grid; grid-template-columns: 112px 44px; align-items: center; gap: 8px; }' +
+    '.stk-many-in input { width: 100%; min-width: 0; min-height: 44px; text-align: right; font-variant-numeric: tabular-nums; } .stk-many-in input.is-bad { border-color: var(--danger); }' +
+    '.stk-many-in > span { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; } .stk-next { color: var(--ok); } #stkManyRows .is-neg { color: var(--danger); } #stkManyRows .small-text { font-variant-numeric: tabular-nums; }' +
+    '#stkManyBar .btn-row { flex-wrap: nowrap; } #stkManyBar .btn { flex: 1 1 0; }' +
+    // On / Off in the lists of Pages
+    '.page-sw { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; background: none; border: 0; font: inherit; font-weight: 700; font-size: 14px; color: var(--ink); cursor: pointer; }' +
+    '.page-sw .sw-text { min-width: 24px; text-align: left; } .sw-track { position: relative; width: 42px; height: 24px; border-radius: 12px; background: #b9b3ac; transition: background .15s; flex: 0 0 auto; }' +
+    '.sw-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }' +
+    '.page-sw[aria-checked="true"] .sw-track { background: var(--ok); } .page-sw[aria-checked="true"] .sw-track::after { transform: translateX(18px); }' +
+    '#homePanel > .hint, #faqPanel > .hint { margin: 0 0 10px; } .bk-top-chips { margin-bottom: 12px !important; } .page-bar { margin: 0 0 10px; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--paper); } .page-bar .btn-row { margin-top: 6px; flex-wrap: nowrap; } .page-bar .btn { flex: 1 1 0; min-width: 0; }' +
+    '.page-row.fl-pick-row { flex-wrap: nowrap; } .page-row.fl-pick-row .item-main { flex: 1 1 0; min-width: 0; }' +
+    '@media (max-width: 719px) { #bkBar .sel-status { grid-column: 1 / -1; } }' +
+    '@media (max-width: 480px) { .stk-many-in { grid-template-columns: 104px; } .stk-many-in > span { display: none; } }' +
+    '@media (min-width: 900px) {' +
+      '#screen-bulk .filters .btn-row .btn, #screen-bulk .editor-actions .btn, #screen-pages .editor-actions .btn, #screen-ingredients .editor-actions .btn, #btnAddAdmin, #screen-admins .panel > .btn.secondary, #btnBulkReceipt, #btnBulkDelete, #adminForm .btn-row .btn { flex: 0 0 auto; width: auto; min-width: 200px; }' +
+      '#bulkRows { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 12px; background: none; border: 0; border-radius: 0; overflow: visible; }' +
+      '#bulkRows .order-card { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; } #bulkRows .oc-body { display: flex; flex-direction: column; } #bulkRows .order-row { flex: 0 0 auto; margin-bottom: auto; }' +
+      '#screen-bulk .pager { justify-content: center; gap: 22px; }' +
+      '#adminRows { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 12px; background: none; border: 0; border-radius: 0; overflow: visible; }' +
+      '#adminRows .admin-card { border: 1px solid var(--line); border-radius: var(--radius); align-content: flex-start; } #adminRows .admin-buttons { margin-top: auto; align-self: flex-end; } #adminRows .admin-buttons .btn { flex: 0 0 auto; min-width: 130px; }' +
+      '#adminForm > .field { max-width: 460px; } .ad-scopes { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 16px; align-items: start; }' +
+      '.ct-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; } .ct-grid > .field:first-child { grid-column: 1 / -1; }' +
+      '#ingForm, #screen-ingredients:has(#ingForm) > .panel { max-width: 900px; }' +
+      '#stkManyBar .btn-row { justify-content: flex-end; } #stkManyBar .btn { flex: 0 0 auto; min-width: 200px; }' +
+      '#rcForm .rc-line { flex-direction: row; align-items: center; } #rcForm .rc-l1 { flex: 1 1 50%; min-width: 0; } #rcForm .rc-l1 .rc-x { order: 3; } #rcForm .rc-l2 { flex: 1 1 50%; padding-left: 0; flex-wrap: nowrap; }' +
+      '#rcForm > .field { max-width: 460px; }' +
+    '}' +
+    '@media (min-width: 1100px) {' +
+      // bulk order: buyer and items on the left; sales, total and Save next to them
+      '#bulkForm { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 0 16px; align-items: start; } #bulkForm .bk-col { display: block; min-width: 0; } #bulkForm .bk-side { position: sticky; top: 74px; }' +
+      '.bk-buyer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: start; } .bk-buyer > .filter-grid { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }' +
+      '#bulkForm .bk-side .editor-actions .btn { width: 100%; } .bk-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; } .bk-picks .pc-row { border-bottom: 0; }' +
+      // ingredients
+      '#stkRows, #stkManyRows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line-soft); } #stkRows > *, #stkManyRows > * { border-top: 0; height: 100%; background: #fff; }' +
+      '#stkRows > :last-child:nth-child(odd), #stkManyRows > :last-child:nth-child(odd) { grid-column: 1 / -1; } #stkPanel > input, #stkManyPanel > input { max-width: 460px; }' +
+      '.ing-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: start; }' +
+      '#screen-ingredients .ing-seg { max-width: 560px; }' +
+      '#screen-ingredients:has(#ckMenus):not([hidden]) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto auto 1fr; gap: 0 16px; align-items: start; }' +
+      '.ck-ings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .ck-ings .ck-ing { margin: 0; }' +
+      '#screen-ingredients:has(#ckMenus) > * { grid-column: 1 / -1; min-width: 0; } #screen-ingredients #ckMenus { grid-column: 1; grid-row: 3 / span 2; position: sticky; top: 74px; } #screen-ingredients .ck-done-bar > .btn { display: block; width: 420px; margin: 0 auto; } #screen-ingredients #ckSum { grid-column: 2; grid-row: 3; } #screen-ingredients #ckUsed { grid-column: 2; grid-row: 4; }' +
+      // pages
+      '#screen-pages:has(#homePanel):not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: start; } #screen-pages:has(#homePanel) > * { grid-column: 1 / -1; min-width: 0; }' +
+      '#screen-pages > #homePanel { grid-column: 1; } #screen-pages > #faqPanel { grid-column: 2; }' +
+      '#screen-pages:has(#cardPhoto):not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: auto auto auto auto auto 1fr; gap: 0 16px; }' +
+      '#screen-pages:has(#cardPhoto) > * { grid-column: 1 / -1; min-width: 0; } #screen-pages:has(#cardPhoto) > .detail-top { justify-self: start; }' +
+      '#screen-pages:has(#cardPhoto) > #cardForm { grid-column: 1; grid-row: 4 / span 3; align-self: start; } #screen-pages:has(#cardPhoto) > #cardForm ~ .panel { grid-column: 2; align-self: start; }' +
+      '#screen-pages:not(:has(#cardPhoto)) > #cardForm, #screen-pages:not(:has(#cardPhoto)) > #cardForm ~ .panel { max-width: 900px; }' +
+    '}' +
+    '@media (min-width: 1500px) { #stkRows, #stkManyRows { grid-template-columns: repeat(3, minmax(0, 1fr)); } #stkRows > :last-child:nth-child(odd), #stkManyRows > :last-child:nth-child(odd) { grid-column: auto; } ' +
+      '#stkRows > :last-child:nth-child(3n+1), #stkManyRows > :last-child:nth-child(3n+1) { grid-column: 1 / -1; } #stkRows > :last-child:nth-child(3n+2), #stkManyRows > :last-child:nth-child(3n+2) { grid-column: 2 / -1; } }';
   document.head.appendChild(st);
 })();
 
