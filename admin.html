@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- Bacoories Admin - admin.html (Stage 17C-2, v34) -->
+<!-- Bacoories Admin - admin.html (Stage 17D, v35) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -460,7 +460,7 @@ tfoot th { border-top: 2px solid var(--line); color: var(--ink); }
 <div id="toastRoot" aria-live="polite"></div>
 
 <script>
-// BACOORIES ADMIN admin.html - Tahap 17C-2 (v34): the admin page without Apps Script
+// BACOORIES ADMIN admin.html - Tahap 17D (v35): the admin page without Apps Script
 (function () {
 'use strict';
 
@@ -534,6 +534,8 @@ tfoot th { border-top: 2px solid var(--line); color: var(--ink); }
    Stage 17C-2 (v34): Bulk, Ingredients, Pages and Admin work here too, so every tab is on this page. New: Select in Bulk (status and
    payment of many bulk orders), Edit many in Stock, On / Off in the lists of Pages (one tap, or many at once), and the four
    screens use the whole width of a laptop. The old admin stays as a backup.
+   Stage 17D (v35): everyone works here; the old admin is only the backup. Its link is only in the menu of the owner, and the Dashboard
+   shows the owner when the last backup was made, with a warning when it is more than a day old.
    ===================================================================== */
 
 var WEB = { url: 'https://wjqkybllzfshtfasvwib.supabase.co', key: 'sb_publishable_kVVIjZDJKJCdvwBEt8j9xA_wDGsK4zz' };      // public address and public key (safe to show)
@@ -1331,8 +1333,16 @@ function renderDashboard() {
   h += '<div class="panel"><h2>Website</h2>' +
     (d.hasUnappliedChanges ? '<p>' + chip('warn', 'Unapplied changes') + '</p>' : '<p>' + chip('ok', 'All changes applied') + '</p>') +
     '<p class="muted">Last applied: <strong>' + esc(d.lastAppliedAt ? fmtDateTime(d.lastAppliedAt) : 'never') + '</strong></p>' +
-    (d.lastCopy ? '<p class="muted">Copied to the old admin: <strong>' + esc(fmtDateTime(d.lastCopy)) + '</strong></p>' : '') + '</div></div>';
+    backupHtml(d.lastCopy) + '</div></div>';
   $('screen-dashboard').innerHTML = h;
+}
+// Stage 17D: the last copy of the database in the Google Sheet (owner only). It runs every hour from 05:00 until midnight.
+function backupHtml(last) {
+  if (!S.isOwner || !last) return '';
+  var late = Date.now() - new Date(last).getTime() > 24 * 3600 * 1000;
+  return '<p class="muted">Last backup: <strong>' + esc(fmtDateTime(last)) + '</strong></p>' +
+    (late ? '<div class="notice notice-warn" id="backupLate">No backup for more than a day. Open the backup admin and log in once: that makes a new backup.' +
+      (S.oldAdmin ? '<br><a class="btn secondary small" href="' + esc(S.oldAdmin) + '?backup=1" target="_blank" rel="noopener">Open the backup admin</a>' : '') + '</div>' : '');
 }
 
 // Stage 10 (10-4): the order tiles count the orders placed in the dates a full-access admin chose (saved for everyone)
@@ -4332,7 +4342,7 @@ function salesPageHtml(x) {
     '<p class="muted">' + esc(x.name) + (x.parentId !== null && x.parentId !== undefined
       ? ' can see their own orders and their share of the commission on a hidden page of the website, with a PIN. '
       : ' can see their own orders, the orders of their sub-sales people and their commission on a hidden page of the website, with a PIN. ') +
-    'They never get the admin app, the Sheet or Apps Script. Send them the link and the PIN by WhatsApp.</p>' +
+    'They never get the admin app. Send them the link and the PIN by WhatsApp.</p>' +
     (x.pageLink ? '<p class="link-line"><code class="link-text" id="sl-page-link">' + esc(x.pageLink) + '</code></p>' +
       '<div class="btn-row"><button type="button" class="btn secondary small" data-act="copy-link" data-link="' + esc(x.pageLink) + '">Copy sales page link</button></div>'
       : '<p class="muted small-text">Set the Buyer website link in Settings to get the page link.</p>') +
@@ -4767,7 +4777,7 @@ function submitChangePassword() {
 }
 function openMenu() {
   openModal('<h2 id="modalTitle">' + esc(S.name || 'Admin') + '</h2><p class="muted">You are logged in on this device for 7 days.</p>' +
-    '<div class="menu-list">' + (S.oldAdmin ? '<a class="btn secondary block" href="' + esc(S.oldAdmin) + '" target="_blank" rel="noopener">Old admin (backup)</a>' : '') +
+    '<div class="menu-list">' + (S.isOwner && S.oldAdmin ? '<a class="btn secondary block" href="' + esc(S.oldAdmin) + '?backup=1" target="_blank" rel="noopener">Backup admin</a>' : '') +
     '<button type="button" class="btn secondary block" data-act="change-pw-open">Change my password</button>' +
     '<button type="button" class="btn secondary block" data-act="logout">Log out</button>' +
     '<button type="button" class="btn quiet block" data-modal="cancel">Close</button></div>');
