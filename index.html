@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- bacoories buyer website index.html - Tahap 17D -->
+<!-- bacoories buyer website index.html - Tahap 18A -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -808,6 +808,8 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     SALES_PAGE_EXPIRED: 'Please enter your PIN again.',
     COD_NOT_ALLOWED: 'You are not eligible for cash on delivery. Please choose another payment method.',   // Stage 16 (butir 3)
     ITEM_NOTE_TOO_LONG: 'A note can be at most 100 characters.',                                   // Stage 16 (butir 5)
+    TOO_MANY_ORDERS: 'Too many orders came from this internet connection. Please try again in an hour, or contact us on WhatsApp.',   // Stage 18A
+    TRACK_LOCKED: 'Too many wrong tries. Please wait 15 minutes, or use your tracking code or your order link.',
     FAILED: 'Failed, please try again.',
     NETWORK: 'Connection problem. Please check your internet and try again.'
   };
@@ -903,16 +905,18 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
   }
   function keyOk() { return typeof SUPABASE_PUBLIC_KEY === 'string' && SUPABASE_PUBLIC_KEY.indexOf('sb_secret_') !== 0 && SUPABASE_PUBLIC_KEY.length > 20; }
 
-  async function rpc(name, params) {
-    var res, text;
+  async function rpc(name, params, maxMs) {                // Stage 18A: maxMs = give up waiting after this time (only for sending an order)
+    var res, text, ctl = maxMs && window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, maxMs) : null;
     try {
       res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {
         method: 'POST',
         headers: { 'apikey': SUPABASE_PUBLIC_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify(params || {})
+        body: JSON.stringify(params || {}),
+        signal: ctl ? ctl.signal : undefined
       });
       text = await res.text();
     } catch (e) { throw appErr('NETWORK'); }
+    finally { if (tm) clearTimeout(tm); }
     var data = null;
     try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
     if (!res.ok) {
@@ -2768,9 +2772,39 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
   }
   function normalizeWa(p) {
     var d = String(p || '').replace(/[^0-9]/g, '');
+    d = d.replace(/^00+/, '');                            // Stage 18A: 0062 812 ...
     if (d.indexOf('0') === 0) d = '62' + d.slice(1);
     else if (d.indexOf('8') === 0) d = '62' + d;
+    d = d.replace(/^620+/, '62');                         // Stage 18A: +62 0812 ... is the same number as 0812 ...
     return /^62[0-9]{8,13}$/.test(d) ? d : null;
+  }
+  /* Stage 18A: every order gets a hidden key. When the connection drops after the order was saved, sending it again with the same
+     key gives back the saved order, so it is never placed twice. The key stays on this phone until the order is confirmed. */
+  function orderKeyName() { return manual ? 'ck_order_key_manual_v1' : 'ck_order_key_v1'; }
+  function newOrderKey() {
+    var a = new Uint8Array(20), s = '';
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for (var i = 0; i < 20; i++) a[i] = Math.floor(Math.random() * 256);
+    for (var j = 0; j < 20; j++) s += ('0' + a[j].toString(16)).slice(-2);
+    return s;
+  }
+  function getOrderKey() {
+    var k = null;
+    try { k = JSON.parse(lsGet(orderKeyName()) || 'null'); } catch (e) { k = null; }
+    if (!k || !/^[0-9a-f]{40}$/.test(k.ref || '') || !(Date.now() - k.at < 12 * 3600 * 1000)) k = { ref: newOrderKey(), at: Date.now(), sent: '' };
+    return k;
+  }
+  function saveOrderKey(k) { lsSet(orderKeyName(), k ? JSON.stringify(k) : ''); }
+  var agreed = null;                                      // {sig, total}: a higher price the buyer has seen
+  // Send the order; when the connection drops, try again by itself (at most 2 more times)
+  async function sendOrder(fn, args, btn) {
+    for (var i = 0; ; i++) {
+      try { return await rpc(fn, args, 25000); }
+      catch (e) {
+        if (e.code !== 'NETWORK' || i >= 2) throw e;
+        btn.textContent = 'Slow connection, trying again…';
+        await new Promise(function (ok) { setTimeout(ok, 1500 * (i + 1)); });
+      }
+    }
   }
   async function submitOrder() {
     if (submitting) return;
@@ -2809,31 +2843,56 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     var estimate = plan.total - (vc ? vc.disc : 0);
     var btn = $('#co-submit');
     submitting = true; btn.disabled = true; btn.textContent = 'Placing order…';
+    var key = getOrderKey(), sig = JSON.stringify([items, pmEl.value, vc ? voucher.data.code : '', note]);      // Stage 18A
+    if (!key.sent) { key.sent = sig; saveOrderKey(key); }
+    var expect = agreed && agreed.sig === sig ? Math.max(estimate, agreed.total) : estimate;
     try {
       var args = { p_name: name, p_wa: wa, p_method: pmEl.value, p_items: items, p_website: $('#f-website').value,
         p_voucher: vc ? voucher.data.code : null, p_sales: salesCode() };
       if (note) args.p_note = note;          // Stage 9: only sent when the buyer wrote a note
+      args.p_ref = key.ref; args.p_expected = expect;      // Stage 18A
       var r;
       if (manual) {                           // Stage 11C: manual order with the owner's key (never the sales link of this phone)
-        r = await rpc('manual_order_submit', { p_key: manual.key, p_name: name, p_wa: wa, p_method: pmEl.value, p_items: items,
+        r = await sendOrder('manual_order_submit', { p_key: manual.key, p_name: name, p_wa: wa, p_method: pmEl.value, p_items: items,
           p_website: $('#f-website').value, p_voucher: args.p_voucher, p_note: note || null,
-          p_sales_id: fSales.value === 'none' ? null : Number(fSales.value) });
+          p_sales_id: fSales.value === 'none' ? null : Number(fSales.value), p_ref: key.ref, p_expected: expect }, btn);
       } else {
-        r = await rpc('submit_order', args);
+        r = await sendOrder('submit_order', args, btn);
       }
-      r.estimated_subtotal = estimate;
+      var other = !!r.already_placed && key.sent !== sig;  // Stage 18A: saved before the connection dropped, and changed since then
+      if (r.already_placed) r.placed_before = other ? 'changed' : 'same';
+      delete r.already_placed;
+      saveOrderKey(null); agreed = null;
+      if (!r.placed_before) r.estimated_subtotal = Math.max(estimate, expect);
       lsSet(receiptKey(), JSON.stringify(r));
-      clearDraftNote();
-      cart = []; saveCart();
-      voucher = null; vErrText = '';
+      if (!other) { clearDraftNote(); cart = []; saveCart(); voucher = null; vErrText = ''; }      // Stage 18A: a changed cart is kept
       submitting = false;
       location.hash = '#/receipt';
     } catch (e) {
       submitting = false;
       var c = e.code || 'FAILED';
+      if (c !== 'NETWORK' && c !== 'FAILED') { key.sent = ''; saveOrderKey(key); }      // Stage 18A: refused = nothing was saved with this key
       var again = $('#co-submit');
       if (again) { again.disabled = false; again.textContent = 'Place order'; }
       var eb = $('#co-error');
+      if (c === 'NETWORK') {
+        if (eb) { eb.textContent = 'Connection problem. Please check your internet and press Place order again. Your order will not be placed twice.'; eb.hidden = false; eb.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+        return;
+      }
+      if (c === 'PRICE_CHANGED') {                   // Stage 18A: the order was NOT saved; the buyer sees the new total first
+        var pd = e.detail || {};
+        try { await loadCatalog(); } catch (x) { /* keep what we have */ }
+        reconcileCart(); fitCartToRules();
+        if (!cart.length) { route(true); setTimeout(function () { toast(errText('PACKAGE_UNAVAILABLE'), true); }, 50); return; }
+        renderCheckoutLines(); renderCartBar();
+        agreed = { sig: JSON.stringify([planItems(getPlan(), inotesOn() ? planNotes(getPlan()) : null), pmEl.value, vc ? voucher.data.code : '', note]), total: Number(pd.total) || 0 };
+        var pb = $('#co-error');
+        if (pb) {
+          pb.textContent = 'The price changed while you were ordering. New total: ' + rp(pd.total) + ' (it was ' + rp(pd.before) + '). Nothing is ordered yet. Press Place order again if you agree.';
+          pb.hidden = false; pb.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+        return;
+      }
       if (c === 'MANUAL_KEY_EXPIRED') {
         endManual('expired');
         route(true);
@@ -3190,6 +3249,9 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
     setApp('<div class="narrow"><h1>Order received</h1><p class="lead">Waiting for admin confirmation.</p>' + manualBannerHtml() +
       (d.method_changed ? '<div class="notice allergy" id="method-changed" role="status">' + icon('info') + '<div>The shop changed your payment method. Your new total is ' + esc(rp(d.total)) + '.</div></div>' : '') +
       (changed ? '<div class="notice allergy">' + icon('info') + '<div>Prices have been updated by the store.</div></div>' : '') +
+      (d.placed_before === 'same' ? '<div class="notice note" id="placed-before">' + icon('info') + '<div>Your connection dropped, but your order was already saved. It was placed only once.</div></div>' : '') +
+      (d.placed_before === 'changed' ? '<div class="notice allergy" id="placed-before">' + icon('info') + '<div><strong>Your first order was already saved when your connection dropped.</strong> ' +
+        'This is that order. The changes you made after that are not in it and are still in your cart. To change this order, contact us on WhatsApp.</div></div>' : '') +
       (d.promos_removed ? '<div class="notice allergy">' + icon('info') + '<div>Voucher ' + esc(d.voucher_code || '') + ' cannot be combined with promos, so the promo was not applied to this order.</div></div>' : '') +
       '<section class="ticket"><div class="codebox"><div><div class="k">Tracking code</div><div class="v" id="code-v">' + esc(d.tracking_code) + '</div></div>' +
       '<button class="btn sec small" type="button" data-action="copy" data-text="' + esc(d.tracking_code) + '" data-msg="Tracking code copied">' + icon('copy') + 'Copy code</button></div>' +
@@ -3199,11 +3261,18 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       '<hr class="sep">' + itemsHtml(d.items || [], d) + itemNotesHtml(d) + '<hr class="sep">' + totalsHtml(d) + '</section>' +
       ucNoteHtml(d.payment_method) +
       payBlock(d.payment_method, d.total) +
-      rcProofBoxHtml(d) +
+      rcProofBoxHtml(d) + orderLinkHtml(d.tracking_code) +
       '<div class="actions"><button class="btn" type="button" data-action="dl-receipt" data-src="receipt">' + icon('down') + 'Download receipt (PNG)</button>' +
       '<a class="btn sec" href="#/track/' + esc(d.tracking_code) + '">Track this order</a></div>' +
       '<p style="margin-top:14px"><a href="#/">Back to menu</a></p></div>');
     recheckReceipt(d.tracking_code);
+  }
+  // Stage 18A: a link that opens this order at once, without typing the code
+  function orderLink(code) { return location.origin + location.pathname + '#/track/' + code; }
+  function orderLinkHtml(code) {
+    return '<div class="panel" id="order-link"><h3>Your order link</h3><p class="muted" style="margin:6px 0 10px">Open this link any time to check your order. Anyone who has the link can see this order, so share it only with people you trust.</p>' +
+      '<p style="margin:0 0 12px;font-size:14px;overflow-wrap:anywhere"><a href="#/track/' + esc(code) + '">' + esc(orderLink(code).replace(/^https?:\/\//, '')) + '</a></p>' +
+      '<button class="btn sec" type="button" data-action="copy" data-text="' + esc(orderLink(code)) + '" data-msg="Order link copied">' + icon('copy') + 'Copy link</button></div>';
   }
   // Stage 9: the shop may change the payment method of an unpaid order. The receipt page asks the server once
   // per visit and, when the method or total changed, saves the new values and shows a notice.
@@ -3564,6 +3633,7 @@ body[data-route="sales"] #menuBtn,body[data-route="sales"] #cartbar,body[data-ro
       (showPay ? ucNoteHtml(d.payment_method) + payBlock(d.payment_method, d.total) : '') +
       proofBlockHtml(d) + reviewBlockHtml(d) +
       '<div class="actions"><button class="btn" type="button" data-action="dl-receipt" data-src="track">' + icon('down') + 'Download receipt (PNG)</button>' +
+      '<button class="btn sec" type="button" data-action="copy" data-text="' + esc(orderLink(d.tracking_code)) + '" data-msg="Order link copied">' + icon('copy') + 'Copy order link</button>' +
       '<button class="btn sec" type="button" data-action="copy" data-text="' + esc(d.tracking_code) + '" data-msg="Tracking code copied">' + icon('copy') + 'Copy tracking code</button>' +
       '<button class="btn sec" type="button" data-action="track-refresh">Refresh status</button></div>';
   }
