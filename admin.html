@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- Bacoories Admin - admin.html (Stage 18F, v41) -->
+<!-- Bacoories Admin - admin.html (Stage 18G, v42) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -675,7 +675,7 @@ select:not([multiple]) { -webkit-appearance: none; appearance: none; padding-rig
 <div id="toastRoot" aria-live="polite"></div>
 
 <script>
-// BACOORIES ADMIN admin.html - Tahap 18F (v41): the admin page without Apps Script
+// BACOORIES ADMIN admin.html - Tahap 18G (v42): the admin page without Apps Script
 (function () {
 'use strict';
 
@@ -2482,16 +2482,17 @@ function orderReceiptCanvas(d, logo) {                     // d = getOrderDetail
   cv.width = W; cv.height = H; draw(cv.getContext('2d'), true, H);
   return cv;
 }
-function orderReceipt(d) {                                 // -> { url, file }: JPEG
+function orderReceipt(d) {                                 // -> { url, file }: JPEG, png: the same picture to copy
   OR_LOGO = OR_LOGO || rcLogo();
   return Promise.all([orFonts(), OR_LOGO]).then(function (x) {
     if (!x[1]) OR_LOGO = null;                             // no logo this time: try again next time
     var cv = orderReceiptCanvas(d, x[1]), url;
     try { url = cv.toDataURL('image/jpeg', .92); } catch (e) { cv = orderReceiptCanvas(d, null); url = cv.toDataURL('image/jpeg', .92); }
-    return new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', .92); }).then(function (b) {
-      var name = 'Bacoories-' + d.order.trackingCode + '.jpg', file = null;
+    var png = new Promise(function (ok) { cv.toBlob(ok, 'image/png'); });      // Stage 18G: only a PNG can be copied
+    return Promise.all([new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', .92); }), png]).then(function (bs) {
+      var b = bs[0], name = 'Bacoories-' + d.order.trackingCode + '.jpg', file = null;
       try { if (b) file = new File([b], name, { type: 'image/jpeg' }); } catch (e) { file = null; }
-      return { url: url, file: file, name: name };
+      return { url: url, file: file, name: name, png: bs[1] };
     });
   });
 }
@@ -2510,21 +2511,33 @@ function openSend(d) {
       if (m.text.indexOf('#/track/' + o.trackingCode) < 0) body += '\n\nTrack your order: ' + link;
       m = { text: body };
       m.url = 'https://wa.me/' + o.whatsapp + '?text=' + encodeURIComponent(m.text);
-      SEND = { file: p.file, text: m.text };
+      var copy = !!(p.png && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+      SEND = { file: p.file, text: m.text, png: p.png };
       var save = function (main) { return '<a id="sendSave" class="btn' + (main ? '' : ' secondary') + '" href="' + p.url + '" download="' + esc(p.name) + '">Save picture</a>'; };
       openModal('<h2 id="modalTitle">Send to customer</h2><p class="muted">' + esc(o.name) + ', ' + esc(o.whatsapp) + '</p>' +
         '<div class="send-pic"><img id="sendPic" src="' + p.url + '" alt="Receipt of ' + esc(o.name) + '"></div>' +
-        (can ? '<button type="button" class="btn block" id="btnSendShare" data-act="send-share" style="margin-top:12px">Send picture + message</button>' +
-          '<p class="hint">Choose WhatsApp, then the customer. The message is copied too: paste it if WhatsApp leaves it out.</p>' : '') +
+        (copy ? '<button type="button" class="btn block" id="btnSendCopy" data-act="send-copy" style="margin-top:12px">Copy picture + open chat</button>' +
+          '<p class="hint" style="margin:6px 2px 14px">Opens the chat of this number with the message ready. Send it, then paste the picture in the same chat' + (can ? ' (hold the message box, then Paste).' : ' (Ctrl + V).') + '</p>' : '') +
+        (can ? '<button type="button" class="btn ' + (copy ? 'secondary ' : '') + 'block" id="btnSendShare" data-act="send-share"' + (copy ? '' : ' style="margin-top:12px"') + '>' + (copy ? 'Or choose the contact myself' : 'Send picture + message') + '</button>' +
+          '<p class="hint">Sends picture and message together: choose WhatsApp, then the customer.</p>' : '') +
         '<pre class="wa-text" id="waText">' + esc(m.text) + '</pre>' +
-        '<div class="modal-actions">' + save(!can) + '<a id="waOpen" class="btn secondary" href="' + esc(m.url) + '" target="_blank" rel="noopener">Open chat</a></div>' +
-        '<p class="hint">Open chat goes straight to this number with the message, without the picture. Use it first when the customer is not in your WhatsApp list.</p>' +
+        '<div class="modal-actions">' + save(!can && !copy) + '<a id="waOpen" class="btn secondary" href="' + esc(m.url) + '" target="_blank" rel="noopener">Open chat</a></div>' +
+        (copy ? '' : '<p class="hint">Open chat goes straight to this number with the message, without the picture.</p>') +
         '<button type="button" class="btn quiet block" data-modal="cancel">Close</button>');
     });
   });
 }
 function cardSend(el) {
   return act(null, function () { return api('getOrderDetail', el.getAttribute('data-id')); }).then(function (d) { return d ? openSend(d) : null; });
+}
+// Stage 18G: a website cannot attach a picture to a chat, but it can copy it. First copy, then open the chat (this page must still be in front to copy).
+function sendCopy() {
+  if (!SEND || !SEND.png) return;
+  var open = $('waOpen');
+  Promise.resolve().then(function () { return navigator.clipboard.write([new ClipboardItem({ 'image/png': SEND.png })]); }).then(function () {
+    notify('ok', 'Picture copied. Paste it in the chat.');
+    if (open) open.click();
+  }, function () { notify('error', 'This device could not copy the picture. Use Open chat, then Save picture and attach it.'); });
 }
 function sendShare() {
   if (!SEND || !SEND.file) return;
@@ -8250,7 +8263,7 @@ var ACTIONS = {
   'card-proof': function (el) { var o = cardOrder(el.getAttribute('data-id')); if (o) viewProof(o); },
   'card-review': function (el) { cardReview(el); },
   'wa': function () { openSend(S.detail); },
-  'card-send': function (el) { cardSend(el); }, 'send-share': function () { sendShare(); },
+  'card-send': function (el) { cardSend(el); }, 'send-share': function () { sendShare(); }, 'send-copy': function () { sendCopy(); },
   'copy-wa': function () { copyText($('waText').textContent); },
   'review-read': function () { markReviewRead(); },
   'reviews-reset': function () { S.reviews.filter = { onlyNew: false, rating: '', search: '', website: '' }; S.reviews.page = 1; act(null, function () { return loaders.reviews(); }); },
