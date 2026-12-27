@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- Bacoories Admin - admin.html (Stage 18G, v42) -->
+<!-- Bacoories Admin - admin.html (Stage 19, v43) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -365,6 +365,11 @@ tfoot th { border-top: 2px solid var(--line); color: var(--ink); }
 .step-box { padding: 10px 12px 2px !important; border: 1px solid var(--line-soft) !important; border-radius: var(--radius-sm); }
 .step-box legend { padding: 0 6px !important; }
 #screen-pages .photo-preview { object-fit: contain; background: #fff; }
+.hero-list { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 12px; }
+.hero-list li { display: flex; gap: 14px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.hero-list img { width: clamp(96px, 30%, 168px); aspect-ratio: 16/10; flex: none; object-fit: cover; border-radius: 12px; background: var(--line-soft); border: 1px solid var(--line); }
+.hero-btns { flex: 1; min-width: 0; } .hero-btns .btn-row { margin-top: 6px; gap: 6px; } .hero-btns .btn { flex: 1 1 auto; padding-inline: 10px; }
+.addr-text { margin: 0 0 8px; overflow-wrap: anywhere; font-size: 1.06rem; }
 
 /* ---------- Stage 10A-2: advanced order filter, Active / Inactive ticks ---------- */
 .adv-box { margin: 6px 0 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0 12px; background: var(--paper); }
@@ -675,7 +680,7 @@ select:not([multiple]) { -webkit-appearance: none; appearance: none; padding-rig
 <div id="toastRoot" aria-live="polite"></div>
 
 <script>
-// BACOORIES ADMIN admin.html - Tahap 18G (v42): the admin page without Apps Script
+// BACOORIES ADMIN admin.html - Tahap 19 (v43): the admin page without Apps Script
 (function () {
 'use strict';
 
@@ -753,6 +758,8 @@ select:not([multiple]) { -webkit-appearance: none; appearance: none; padding-rig
    shows the owner when the last backup was made, with a warning when it is more than a day old.
    Stage 18A (v36): commission that was already paid out never disappears: a warning before a completed and paid order is cancelled,
    moved back or marked unpaid, and the list "Paid out, but no longer counted" in Profit > Sales commission (with Settled).
+   Stage 19 (v43): Delivery / Pickup of every order with the address and a Google Maps link (hidden for "payment only" admins), up to
+   10 photos in the Welcome banner, the commission in Profit, and a new password turns off the notifications of other devices.
    ===================================================================== */
 
 var WEB = { url: 'https://wjqkybllzfshtfasvwib.supabase.co', key: 'sb_publishable_kVVIjZDJKJCdvwBEt8j9xA_wDGsK4zz' };      // public address and public key (safe to show)
@@ -810,7 +817,8 @@ var METHODS = { CASH_COD: 'Cash / COD', BCA: 'BCA transfer', QRIS: 'QRIS' };
 var PAY_LABEL = { CASH_COD: 'Cash (COD)', BCA: 'Bank transfer', QRIS: 'QRIS' };
 var PHOTO_LIMIT = 900 * 1024;      // the server accepts up to 1 MB
 var PHOTO_SIDE = 1000;             // longest side in pixels (blueprint 8.5)
-var HOME_PHOTO_SIDE = 1280;        // Stage 10: Home card photos (shown whole, not cropped)
+var HOME_PHOTO_SIDE = 1280;        // Stage 10: Home card photos
+var HERO_MAX = 10;                 // Stage 19: photos in the Welcome banner
 var CATALOG_SCREENS = ['flavors', 'packages', 'promos', 'layout', 'settings'];
 var APPLY_TABS = ['Menu', 'Bundle', 'Promo', 'Layout', 'Settings', 'Vouchers', 'Sales', 'Pages'];   // tabs that may use Apply to website
 
@@ -1898,10 +1906,59 @@ function cardStatusSelect(o) {
     STATUSES.map(function (s) { return '<option value="' + s + '"' + (s === o.status ? ' selected' : '') + '>' + esc(label(s)) + '</option>'; }).join('') +
     '</select></div>';
 }
+// Stage 19: how the buyer gets the order. Orders from before Stage 19 have none.
+var GET_LABEL = { DELIVERY: 'Delivery', PICKUP: 'Pickup' };
+function getChip(o) { return o.getMethod ? chip('plain', GET_LABEL[o.getMethod] || o.getMethod) : ''; }
+function hasPin(o) { return o.lat !== null && o.lat !== undefined && o.lng !== null && o.lng !== undefined; }
+// the pin when the buyer put one, otherwise a search for the address
+function mapsLink(o) { return 'https://www.google.com/maps/search/?api=1&query=' + (hasPin(o) ? o.lat + ',' + o.lng : encodeURIComponent(o.address)); }
+function deliveryPanel(d) {
+  var o = d.order, lim = !!d.limited, open = o.status === 'PENDING' || o.status === 'PROCESSING';
+  if (!o.getMethod && (lim || !open)) return '';
+  var h = '<div class="panel" id="deliveryPanel"><h2>' + (GET_LABEL[o.getMethod] || 'Delivery or pickup') + '</h2>', btn = '';
+  if (!o.getMethod) h += '<p class="muted">Not chosen in this order.</p>';
+  else if (o.getMethod === 'PICKUP') h += dl([['Name on the receipt', esc(o.pickupName || '-')]]) + '<p class="hint">The buyer sees this name as the pickup contact. It follows the sales person of the order.</p>';
+  else if (lim) h += '<p class="muted">Only admins with full access to Orders see the address.</p>';
+  else {
+    h += '<p class="addr-text" id="addrText">' + (o.address ? esc(o.address) : '<span class="muted">No address yet.</span>') + '</p>' +
+      (o.address || hasPin(o) ? '<p class="hint">' + (hasPin(o) ? 'The buyer put a pin on the map.' : 'No pin on the map: Google Maps searches for the address.') + '</p>' : '');
+    if (o.address || hasPin(o)) btn += '<a class="btn" id="mapsLink" href="' + esc(mapsLink(o)) + '" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>';
+    if (o.address) btn += '<button type="button" class="btn secondary" data-act="copy-address">Copy address</button>';
+  }
+  if (!lim) btn += '<button type="button" class="btn secondary" id="btnEditDelivery" data-act="delivery-open">' + (o.getMethod ? 'Change' : 'Choose') + '</button>';
+  return h + (btn ? '<div class="btn-row">' + btn + '</div>' : '') + '</div>';
+}
+function openDeliveryEdit() {
+  var o = S.detail.order;
+  openModal('<h2 id="modalTitle">Delivery or pickup</h2><form id="deliveryForm" data-form="delivery" novalidate>' +
+    field('dv-method', 'How the buyer gets it', selectHtml('dv-method', [{ v: 'DELIVERY', t: 'Delivery' }, { v: 'PICKUP', t: 'Pickup' }, { v: '', t: 'Not chosen' }], o.getMethod || '')) +
+    '<div id="dv-box">' + field('dv-address', 'Address', textArea('dv-address', o.address || '', 300, 3)) +
+    (hasPin(o) ? checkBox('dv-pin', 'Keep the pin on the map', true) : '') + '</div>' +
+    '<p class="hint">The buyer sees Delivery or Pickup on the tracking page, never the address.</p>' +
+    '<div class="modal-actions"><button type="button" class="btn secondary" data-modal="cancel">Cancel</button><button type="submit" class="btn" id="btnSaveDelivery">Save</button></div></form>');
+  deliveryFormShow();
+}
+function deliveryFormShow() { if ($('dv-box')) $('dv-box').hidden = $('dv-method').value !== 'DELIVERY'; }
+document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'dv-method') deliveryFormShow(); });
+function saveDelivery() {
+  var o = S.detail.order, m = $('dv-method').value, p = { method: m };
+  if (m === 'DELIVERY') {
+    p.address = $('dv-address').value.replace(/\s+/g, ' ').trim();
+    if (hasPin(o) && $('dv-pin').checked) { p.lat = o.lat; p.lng = o.lng; }
+  }
+  return act($('btnSaveDelivery'), function () {
+    return api('setOrderDelivery', o.orderId, p).then(function (r) {
+      closeModal(false);
+      ['getMethod', 'address', 'lat', 'lng', 'pickupName', 'changedBy'].forEach(function (k) { o[k] = r[k]; });
+      markOrdersChanged(); renderDetail();
+      notify('ok', 'Saved: ' + (GET_LABEL[o.getMethod] || 'not chosen') + '.');
+    });
+  });
+}
 function receivedDiffers(o) { return o.amountReceived !== null && o.amountReceived !== undefined && o.amountReceived !== o.total; }
 function orderCard(o) {
   var lim = listLimited();
-  var tags = statusChip(o.status) + payChip(o.paymentStatus) +
+  var tags = statusChip(o.status) + payChip(o.paymentStatus) + getChip(o) +
     (o.newReview ? chip('info', 'New review') : '') + (o.hasProof ? chip('plain', 'Proof') : '') +
     (receivedDiffers(o) ? chip('warn', 'Received ' + fmtRp(o.amountReceived)) : '') +
     (o.voucherCode ? chip('plain', 'Voucher ' + o.voucherCode) : '') + (o.salesName ? chip('plain', 'Sales ' + o.salesName) : '') +
@@ -2079,7 +2136,7 @@ function renderDetail() {
   h += '<div class="detail-title"><h1>' + esc(o.name) + '</h1><p class="muted">' + (o.orderNo ? 'Order ' + esc(o.orderNo) : 'No order number yet') +
     '</p><p class="code-line">Tracking code <strong id="trackCode">' + esc(o.trackingCode) + '</strong> ' +
     (lim ? '' : '<button type="button" class="btn quiet small" data-act="copy-code" data-code="' + esc(o.trackingCode) + '">Copy</button>') + '</p>' +
-    '<p class="order-chips">' + statusChip(o.status) + payChip(o.paymentStatus) + chip('plain', METHODS[o.paymentMethod] || o.paymentMethod) +
+    '<p class="order-chips">' + statusChip(o.status) + payChip(o.paymentStatus) + chip('plain', METHODS[o.paymentMethod] || o.paymentMethod) + getChip(o) +
     (o.newReview ? chip('info', 'New review') : '') + '</p></div>';
 
   if (d.duplicateTotal && d.duplicateTotal.length) {
@@ -2101,6 +2158,8 @@ function renderDetail() {
   ]) + (lim ? '' : '<div class="btn-row"><button type="button" class="btn secondary" data-act="wa">Send to customer</button>' +
     (d.salesOptions ? '<button type="button" class="btn secondary" id="btnChangeSales" data-act="change-sales-open">Change sales person</button>' +
       '<button type="button" class="btn secondary" id="btnEditOrderCust" data-act="order-customer-open">Edit name or WhatsApp</button>' : '') + '</div>') + '</div>';
+
+  h += deliveryPanel(d);                                   // Stage 19
 
   var payRows = [];
   if (o.discount > 0 || o.voucherCode) {
@@ -2453,6 +2512,8 @@ function orderReceiptCanvas(d, logo) {                     // d = getOrderDetail
     g.font = font(600, 38); pair('Name', rcWrap(g, o.name, 560)[0]);
     pair('Placed on', fmtDate(o.createdAt));
     pair('Payment', (PAY_LABEL[o.paymentMethod] || o.paymentMethod) + (o.paymentStatus === 'PAID' ? ', paid' : ''));
+    if (o.getMethod === 'PICKUP') { g.font = font(600, 38); pair('Pickup', rcWrap(g, o.pickupName || '-', 560)[0]); }      // Stage 19: never the address
+    else if (o.getMethod) pair('Get it by', 'Delivery');
     y -= 18; dots(); y += 66;
     d.items.forEach(function (it) {
       var free = it.type === 'BONUS', single = free || it.type === 'SINGLE';
@@ -2508,6 +2569,7 @@ function openSend(d) {
           ' (' + it.flavors.map(function (f) { return f.qtyPerPackage + ' ' + f.name; }).join(', ') + ')' : '');
       }).join('\n');
       if (m.text.indexOf(fmtRp(o.total)) < 0) body += '\nTotal: ' + fmtRp(o.total);
+      if (o.getMethod) body += '\n' + (o.getMethod === 'PICKUP' ? 'Pickup' + (o.pickupName ? ': ' + o.pickupName : '') : 'Delivery');      // Stage 19
       if (m.text.indexOf('#/track/' + o.trackingCode) < 0) body += '\n\nTrack your order: ' + link;
       m = { text: body };
       m.url = 'https://wa.me/' + o.whatsapp + '?text=' + encodeURIComponent(m.text);
@@ -2763,7 +2825,7 @@ function renderProfitResult() {
     ]).concat([
       ['Unique code income', '<span id="uniqueIncome">' + esc(fmtRp(r.uniqueCodeIncome)) + '</span>'],
       ['Total received (' + plural(r.paidCount || 0, 'paid order', 'paid orders') + ')', '<span id="totalReceived">' + esc(fmtRp(r.totalReceived || 0)) + '</span>']
-    ])) + '<details class="filter-box why-box"><summary>What these lines mean</summary><p class="hint">Revenue is what buyers paid for the cookies, after voucher discounts. ' + (r.cost === null || r.cost === undefined ? '' : 'Profit = revenue minus cost. ') +
+    ])) + '<details class="filter-box why-box"><summary>What these lines mean</summary><p class="hint">Revenue is what buyers paid for the cookies, after voucher discounts. ' + (r.cost === null || r.cost === undefined ? '' : 'Profit = revenue minus cost. Cost is only the Cost per pcs of the menu items: boxes, bags, cards and commission are not in it. ') +
     'Unique code income = money received minus the subtotal; it is negative when a buyer paid less. ' +
     'Total received adds up the paid orders, using the amount received when you changed it in the order. Compare it with your bank.</p></details></div>';
   if (S.profit.bulk !== undefined) h += bulkProfitHtml(r, S.profit.bulk);   // Stage 15 (B1)
@@ -2789,13 +2851,16 @@ function renderProfitResult() {
   // Stage 9: money received per payment method (paid orders only; adds up to Total received)
   var bm = r.byMethod || [];
   h += '<div class="panel" id="methodReport"><h2>By payment method</h2>';
-  if (!bm.length) {
+  var bb = (S.profit.bulk && S.profit.bulk.byMethod) || [];      // Stage 19: bulk orders under the web orders
+  if (!bm.length && !bb.length) {
     h += '<p class="muted">No paid orders in these dates and statuses.</p>';
   } else {
     h += '<p class="hint">Paid orders only. Compare each line with your cash, bank or QRIS report.</p>' +
       '<div class="table-scroll"><table><thead><tr><th>Payment method</th><th class="num">Paid orders</th><th class="num">Money received</th></tr></thead><tbody>' +
       bm.map(function (x) { return '<tr><td>' + esc(METHODS[x.method] || x.method) + '</td><td class="num">' + esc(x.paidCount) + '</td><td class="num">' + esc(fmtRp(x.received)) + '</td></tr>'; }).join('') +
-      '</tbody><tfoot><tr><th>Total received</th><th class="num">' + esc(r.paidCount || 0) + '</th><th class="num" id="methodTotal">' + esc(fmtRp(r.totalReceived || 0)) + '</th></tr></tfoot></table></div>';
+      '</tbody><tfoot><tr><th>Total received</th><th class="num">' + esc(r.paidCount || 0) + '</th><th class="num" id="methodTotal">' + esc(fmtRp(r.totalReceived || 0)) + '</th></tr>' +
+      (bb.length ? bb.map(function (x) { return '<tr><td>' + esc(METHODS[x.method] || x.method) + ' (bulk)</td><td class="num">' + esc(x.paidCount) + '</td><td class="num">' + esc(fmtRp(x.received)) + '</td></tr>'; }).join('') +
+        '<tr><th>Web + Bulk</th><th class="num">' + esc((r.paidCount || 0) + S.profit.bulk.paidCount) + '</th><th class="num" id="methodAll">' + esc(fmtRp((r.totalReceived || 0) + S.profit.bulk.received)) + '</th></tr>' : '') + '</tfoot></table></div>';
   }
   h += '</div>';
 
@@ -3951,7 +4016,7 @@ function paySecHtml(p, i, n, s) {
   var name = PAY_LABEL[p.method] || p.label || p.method, m = esc(p.method), body = '';
   if (p.method === 'CASH_COD') {
     body = checkBox('st-cod-tagged', 'Only for customers with a COD tag', isOn(s.cod_tagged_only)) +       // Stage 16 (butir 3)
-      '<p class="hint check-hint">Tags with "Can pay COD", in Customers > Manage tags. Manual orders may always use COD.</p>';
+      '<p class="hint check-hint">Tags with "Can pay COD and pick up", in Customers > Manage tags. Pickup is always only for these customers. Manual orders may use both.</p>';
   } else if (p.method === 'BCA') {
     body = field('st-bank', 'Bank name', textInput('st-bank', s.bank_name, 'maxlength="60"')) +
       field('st-acct', 'Account number', textInput('st-acct', s.bank_account_number, 'inputmode="numeric" autocomplete="off"')) +
@@ -4042,7 +4107,7 @@ var SET_PAGES = {
   checkout: {
     title: 'Checkout and receipt', save: 'Save', read: readCheckout,
     html: function (s) {
-      return panel('Checkout', field('st-note', 'Note above the allergy text (optional)', textArea('st-note', s.checkout_note, 1000, 5)) +
+      return panel('Checkout', field('st-note', 'Delivery note under Payment (optional)', textArea('st-note', s.checkout_note, 1000, 5), 'The first line is bold. Buyers who choose Pickup do not see it.') +
           checkBox('st-item-notes', 'Buyers may write a note per item', isOn(s.item_notes_on)) +                 // Stage 16 (butir 5)
           '<p class="hint check-hint">Up to 100 characters. The notes show in Orders and Kitchen.</p>') +
         panel('Receipt', field('st-receipt', 'Text on the receipt', '<textarea id="st-receipt" rows="4">' + esc(s.receipt_text) + '</textarea>'));
@@ -4220,7 +4285,7 @@ function videoSite(u) {
 }
 function cardHint(c) {
   var hn = (S.pages && S.pages.hints) || {};
-  if (c.kind === 'HERO') return (c.photoUrl ? 'With photo' : 'No photo yet') + ', button: ' + (c.buttonLabel || 'Order now');
+  if (c.kind === 'HERO') return ((c.photos || []).length ? plural(c.photos.length, 'photo', 'photos') : 'No photo yet') + ', button: ' + (c.buttonLabel || 'Order now');
   if (c.kind === 'COUNTDOWN') return c.showInfo ? 'Also shows the Info text' : 'Without the Info text';
   if (c.kind === 'TEXT') return (c.body ? c.body.replace(/\s+/g, ' ').slice(0, 70) + (c.body.length > 70 ? '…' : '') : 'No text') + (c.buttonLabel ? ', button: ' + c.buttonLabel : '');
   if (c.kind === 'VIDEO') return videoSite(c.videoUrl) + ' video';
@@ -4401,7 +4466,8 @@ function renderCardEditor(scrollTop) {
   }
   h += checkBox('cd-active', 'Show on website', v('active', true));
   h += '<div class="editor-actions"><button type="submit" class="btn" id="btnSaveCard">Save card</button></div></form>';
-  if (k.photo) {
+  if (kind === 'HERO') h += '<div class="panel" id="cardPhoto">' + heroPhotos(c) + '</div>';      // Stage 19
+  else if (k.photo) {
     h += '<div class="panel" id="cardPhoto">' + photoField('home', c ? c.photoUrl : '', !isNew, 'Save the card first, then add a photo.',
       'Any photo works; it is shown whole (not cropped). Two to four photos on the Home page are enough; more photos make the page slower.') +
       (c && c.photoUrl ? '<div class="btn-row"><button type="button" class="btn secondary" id="btnCardPhotoRemove" data-act="card-photo-remove">Remove photo</button></div>' : '') + '</div>';
@@ -4411,6 +4477,56 @@ function renderCardEditor(scrollTop) {
   refreshCardForm();
   if (scrollTop) window.scrollTo(0, 0);
 }
+// Stage 19: the photos of the Welcome banner, in the order of the website. Every change is saved at once; Apply shows it to buyers.
+function heroPhotos(c) {
+  var h = '<span class="label">Photos</span>';
+  if (!c) return h + '<p class="hint">Save the card first, then add photos.</p>';
+  var L = c.photos || [];
+  h += L.length ? '<ol class="hero-list" id="heroList">' + L.map(function (u, i) {
+    var b = function (act, d, text, off) { return '<button type="button" class="btn secondary small" data-act="' + act + '" data-i="' + i + '" data-d="' + d + '"' + (off ? ' disabled' : '') + ' aria-label="' + text + ' photo ' + (i + 1) + '">' + text + '</button>'; };
+    return '<li><img src="' + esc(u) + '" alt="Photo ' + (i + 1) + '" loading="lazy"><div class="hero-btns"><strong>' + (i + 1) + (i ? '' : ', shown first') + '</strong><div class="btn-row">' +
+      b('hero-move', -1, 'Up', !i) + b('hero-move', 1, 'Down', i === L.length - 1) + b('hero-remove', 0, 'Remove') + '</div></div></li>';
+  }).join('') + '</ol>' : '<p class="muted">No photos yet.</p>';
+  h += L.length < HERO_MAX ? '<label class="btn file-btn" id="heroAdd">Add photos<input id="heroInput" type="file" accept="image/*" multiple hidden></label>' : '<p class="notice">This is the maximum of ' + HERO_MAX + ' photos.</p>';
+  return h + '<p class="hint">Up to ' + HERO_MAX + ' photos, one after another on the Home page. Landscape photos fit best: the edges can be cut off on a phone.</p>';
+}
+function heroShown(c) { if ($('cardPhoto')) $('cardPhoto').innerHTML = heroPhotos(c); }
+function heroSave(list, okText) {
+  var c = findBy(S.pages.cards, S.editCard.id);
+  return act(null, function () {
+    return api('setHomePhotos', c.id, list).then(function (r) {
+      c.photos = r.photos; c.photoUrl = r.photoUrl;
+      pagesChanged(); heroShown(c); updateChrome();
+      notify('ok', okText + ' Tap Apply to website to show it to buyers.');
+    });
+  });
+}
+function heroMove(el) {
+  var c = findBy(S.pages.cards, S.editCard.id), i = Number(el.getAttribute('data-i')), j = i + Number(el.getAttribute('data-d')), L = (c.photos || []).slice();
+  if (!L[i] || !L[j]) return;
+  var x = L[i]; L[i] = L[j]; L[j] = x;
+  return heroSave(L, 'Order saved.');
+}
+function heroRemove(el) {
+  var c = findBy(S.pages.cards, S.editCard.id), i = Number(el.getAttribute('data-i'));
+  return confirmBox({ title: 'Remove photo ' + (i + 1) + '?', text: 'It disappears from the website after you apply changes.', ok: 'Remove photo', danger: true }).then(function (yes) {
+    if (yes) return heroSave((c.photos || []).filter(function (u, k) { return k !== i; }), 'Photo removed.');
+  });
+}
+function heroAdd(input) {
+  var c = findBy(S.pages.cards, S.editCard.id), room = HERO_MAX - (c.photos || []).length, files = Array.prototype.slice.call(input.files || []), done = 0;
+  if (!files.length) return Promise.resolve();
+  if (files.length > room) { notify('error', 'There is room for ' + plural(room, 'more photo', 'more photos') + '. Choose fewer photos.'); input.value = ''; return Promise.resolve(); }
+  return act(null, function () {
+    return files.reduce(function (p, f) {                  // one by one, so the order stays the order of choosing
+      return p.then(function () { return compress(f, false, HOME_PHOTO_SIDE); }).then(function (img) { return api('uploadHomePhoto', c.id, img.base64, img.mime); }).then(function (r) {
+        done++; c.photos = r.photos || [r.photoUrl]; c.photoUrl = c.photos[0];
+      });
+    }, Promise.resolve()).then(function () { notify('ok', plural(done, 'photo', 'photos') + ' added. Tap Apply to website to show ' + (done === 1 ? 'it' : 'them') + ' to buyers.'); },
+      function (e) { if (done) { S.unapplied = true; heroShown(c); } throw e; }).then(function () { pagesChanged(); heroShown(c); updateChrome(); });
+  });
+}
+document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'heroInput') heroAdd(ev.target); });
 function refreshCardForm() {
   var sel = $('cd-link');
   if (!sel) return;
@@ -5511,7 +5627,9 @@ function submitChangePassword() {
   if (!o || !n) { notify('error', 'Enter your current and new password.'); return Promise.resolve(); }
   if (n !== n2) { notify('error', 'The new passwords do not match.'); return Promise.resolve(); }
   return act($('btnChangePw'), function () {
-    return api('changePassword', o, n).then(function () { closeModal(false); notify('ok', 'Password changed.'); });
+    return pushEndpoint().then(function (ep) { return api('changePassword', o, n, ep); }).then(function () {      // Stage 19: only this device keeps its notifications
+      closeModal(false); notify('ok', 'Password changed. Other devices are logged out' + (S.isOwner ? ' and get no more notifications.' : '.'));
+    });
   });
 }
 function openMenu() {
@@ -5932,7 +6050,7 @@ function renderCustomerDetail() {
   var c = S.customers, x = c.open, r = c.data, list = (c.orders && c.orders.rows) || [];
   var limited = ordersLimited() || profitLimited();
   var h = '<div class="detail-top"><button type="button" class="btn secondary small" data-act="cust-back">Back to customers</button></div>';
-  h += '<h1>' + esc(x.name) + '</h1><p class="muted cust-wa">' + esc(x.whatsapp) + (x.canCod ? ' ' + chip('cod', 'Can pay COD') : '') + '</p>';
+  h += '<h1>' + esc(x.name) + '</h1><p class="muted cust-wa">' + esc(x.whatsapp) + (x.canCod ? ' ' + chip('cod', 'COD and pickup') : '') + '</p>';
   if (x.manual) {                                          // Stage 16: a number added by hand, no orders yet
     h += '<div class="panel"><h2>Added by hand</h2><p>No orders yet' + (x.addedAt ? '. Added on ' + esc(fmtDate(x.addedAt)) : '') + '.</p>' +
       (r.canTag ? '<div class="btn-row"><button type="button" class="btn secondary small tag-del" data-act="cust-remove">Remove this customer</button></div>' : '') + '</div>';
@@ -6468,6 +6586,8 @@ var EXTRA_ACTIONS = {
   'choice-edit': function (el) { S.editPackage = null; S.editChoice = { id: Number(el.getAttribute('data-id')) }; renderChoiceEditor(true); },
   'choice-back': function () { S.editChoice = null; renderPackages(); window.scrollTo(0, 0); },
   'order-customer-open': function () { openOrderCustomerEdit(); },
+  'delivery-open': function () { openDeliveryEdit(); },
+  'copy-address': function () { return copyText(S.detail.order.address, 'Address copied.'); },
   'cust-open': function (el) { openCustomer(el.getAttribute('data-wa')); },
   'cust-back': function () { S.customers.open = null; S.customers.orders = null; renderCustomers(); window.scrollTo(0, 0); },
   'cust-reset': function () { S.customers.filter = emptyCustomers().filter; S.customers.page = 1; act(null, function () { return loaders.customers(); }); },
@@ -6493,6 +6613,7 @@ var EXTRA_FORMS = {
   'stock': function () { saveStock(false); },
   'choice': function () { saveChoiceForm(); },
   'order-customer': function () { saveOrderCustomer(); },
+  'delivery': function () { saveDelivery(); },
   'cust-filter': function () {
     var f = S.customers.filter;
     f.search = $('cf-search').value.trim(); f.dateFrom = $('cf-from').value; f.dateTo = $('cf-to').value; f.sort = $('cf-sort').value; f.tagIds = readTagChecks('cf');
@@ -7994,10 +8115,10 @@ function renderTagManager() {
   var h = '<div class="detail-top"><button type="button" class="btn secondary small" data-act="tags-back">Back to customers</button></div>';
   h += '<h1>Manage tags</h1><p class="muted">Only admins see tags. A tag belongs to a WhatsApp number and counts for all its orders. Tick tags at a customer, at an order, or for many customers in the list.</p>';
   // Stage 16 (butir 3)
-  h += '<p class="hint tag-cod-hint">"Can pay COD" works while "Only for customers with a COD tag" is on in Store > Payment' + (codOn === null ? '' : ' (now ' + (codOn ? 'on' : 'off') + ')') + '.</p>';
+  h += '<p class="hint tag-cod-hint">"Can pay COD and pick up": only these customers can choose Pickup on the website. For COD it works while "Only for customers with a COD tag" is on in Store > Payment' + (codOn === null ? '' : ' (now ' + (codOn ? 'on' : 'off') + ')') + '.</p>';
   h += '<form class="panel" data-form="tag-add" novalidate><h2>New tag</h2>' +
     field('tg-new', 'Name', textInput('tg-new', '', 'maxlength="30" autocomplete="off"'), 'Up to 30 characters. Two tags cannot have the same name (capital letters do not count).') +
-    checkBox('tg-cod-new', 'Can pay COD', false) +
+    checkBox('tg-cod-new', 'Can pay COD and pick up', false) +
     '<div class="btn-row"><button type="submit" class="btn" id="btnAddTag">Add tag</button></div></form>';
   h += '<div class="panel"><h2>Tags' + (list.length ? ' (' + list.length + ')' : '') + '</h2>';
   if (!list.length) h += '<p class="muted">No tags yet.</p>';
@@ -8005,7 +8126,7 @@ function renderTagManager() {
     h += '<div class="tag-list" id="tagList">' + list.map(function (t) {
       return '<div class="tag-row"><input type="text" id="tg-name-' + t.id + '" value="' + esc(t.name) + '" maxlength="30" autocomplete="off" aria-label="Name of the tag ' + esc(t.name) + '">' +
         '<span class="muted small-text tag-count">' + esc(plural(t.count || 0, 'customer', 'customers')) + '</span>' +
-        '<label class="check tag-cod"><input type="checkbox" id="tg-cod-' + t.id + '"' + (t.canCod ? ' checked' : '') + '> Can pay COD</label>' +
+        '<label class="check tag-cod"><input type="checkbox" id="tg-cod-' + t.id + '"' + (t.canCod ? ' checked' : '') + '> Can pay COD and pick up</label>' +
         '<span class="tag-btns"><button type="button" class="btn secondary small" data-act="tag-rename" data-id="' + t.id + '">Save</button>' +
         '<button type="button" class="btn secondary small tag-del" data-act="tag-delete" data-id="' + t.id + '">Delete</button></span></div>';
     }).join('') + '</div>';
@@ -8035,7 +8156,7 @@ function tagAdd() {
     return api('saveTag', null, name, cod).then(function (r) {
       tagsListChanged(r.tags);
       renderTagManager();
-      okOrCod(r, 'Tag ' + name + ' added' + (cod ? ' (can pay COD).' : '.'));
+      okOrCod(r, 'Tag ' + name + ' added' + (cod ? ' (can pay COD and pick up).' : '.'));
     });
   });
 }
@@ -8044,7 +8165,7 @@ function tagRename(el) {
   if (!inp || !t) return Promise.resolve();
   var name = inp.value.replace(/\s+/g, ' ').trim();
   var codBox = $('tg-cod-' + id), cod = codBox ? codBox.checked : !!t.canCod;
-  if (name === t.name && cod === !!t.canCod) { notify('error', 'Change the name or "Can pay COD" first.'); inp.focus(); return Promise.resolve(); }
+  if (name === t.name && cod === !!t.canCod) { notify('error', 'Change the name or "Can pay COD and pick up" first.'); inp.focus(); return Promise.resolve(); }
   var bad = name === t.name ? '' : tagNameCheck(name, id);
   if (bad) { notify('error', bad); inp.focus(); return Promise.resolve(); }
   return act(el, function () {
@@ -8053,7 +8174,7 @@ function tagRename(el) {
       renderTagManager();
       var what = [];
       if (name !== t.name) what.push('renamed to ' + name);
-      if (cod !== !!t.canCod) what.push(cod ? 'can pay COD now' : 'can no longer pay COD');
+      if (cod !== !!t.canCod) what.push(cod ? 'can pay COD and pick up now' : 'can no longer pay COD or pick up');
       okOrCod(r, 'Tag ' + t.name + ' ' + what.join(', ') + '.');
     });
   });
@@ -8321,6 +8442,8 @@ var ACTIONS = {
   'card-starters': function (el) { addStarters(el); },
   'card-delete': function () { deleteCard(); },
   'card-photo-remove': function () { removeCardPhoto(); },
+  'hero-move': function (el) { return heroMove(el); },
+  'hero-remove': function (el) { return heroRemove(el); },
   'page-move': function (el) { movePageItem(el); },
   'page-on': function (el) { pagesSetActive(el.getAttribute('data-what'), [Number(el.getAttribute('data-id'))], el.getAttribute('aria-checked') !== 'true'); },      // Stage 17C-2
   'page-many': function (el) { var w = el.getAttribute('data-what'); S.pagePick = S.pagePick && S.pagePick.what === w ? null : { what: w, ids: {} }; pagePickRedraw(); },
@@ -9444,8 +9567,10 @@ function bulkProfitHtml(r, b) {
   h += '<div class="panel" id="webBulk"><h2>Web + Bulk</h2>' +
     dl([['Revenue', '<strong id="wbRevenue">' + esc(fmtRp((r.revenue || 0) + b.total)) + '</strong>'],
       ['Received', '<span id="wbReceived">' + esc(fmtRp((r.totalReceived || 0) + b.received)) + '</span>']]
-      .concat(withCost ? [['Profit', '<strong id="wbProfit">' + esc(fmtRp((r.profit || 0) + b.profit)) + '</strong>']] : [])) +
-    '<p class="hint">Revenue = web revenue + bulk total. Received = web total received + bulk money in.' + (withCost ? ' Profit = web profit + bulk profit.' : '') + '</p></div>';
+      .concat(withCost ? [['Profit', '<strong id="wbProfit">' + esc(fmtRp((r.profit || 0) + b.profit)) + '</strong>']] : [])
+      .concat(withCost && r.commission != null && b.commission != null ? [['Sales commission', '<span id="wbCommission">' + esc((r.commission + b.commission > 0 ? '-' : '') + fmtRp(r.commission + b.commission)) + '</span>'],
+        ['Profit after commission', '<strong id="wbNet">' + esc(fmtRp((r.profit || 0) + b.profit - r.commission - b.commission)) + '</strong>']] : [])) +      // Stage 19
+    '<p class="hint">Revenue = web revenue + bulk total. Received = web total received + bulk money in.' + (withCost ? ' Profit = web profit + bulk profit. Commission = web ' + esc(fmtRp(r.commission || 0)) + ' + bulk ' + esc(fmtRp(b.commission || 0)) + ', paid out or not.' : '') + '</p></div>';
   return h;
 }
 
@@ -10385,6 +10510,7 @@ var ERROR_TEXT = {
   COMMISSION_PAID: 'The commission of this order is marked as paid out. Undo the paid mark in Profit first, then change the sales person.',
   INVALID_NAME: 'Name must be 2–60 characters.',
   INVALID_WHATSAPP: 'Invalid WhatsApp number. Example: 081234567890.',
+  INVALID_ADDRESS: 'The address can be 300 characters at most.',
   INVALID_PAYMENT_METHOD: 'Please choose a payment method.',
   INVALID_STATUS: 'Unknown status.',
   UNIQUE_CODE_EXHAUSTED: 'The system is busy. Please try again in a moment.',
@@ -10483,6 +10609,11 @@ function pushCheck() {
     var k = subKeys(sub);
     return api('savePushSubscription', k[0], k[1], k[2], k[3]).then(function () { PUSH.state = 'on'; return pushDevices(k[0]); });
   }).then(null, function () { if (PUSH.state === 'unknown') PUSH.state = 'off'; });
+}
+function pushEndpoint() {                                  // the notification address of this device, '' when it has none
+  if (!S.isOwner || !pushSupported()) return Promise.resolve('');
+  return Promise.race([navigator.serviceWorker.getRegistration('./admin.html').then(function (r) { return r ? r.pushManager.getSubscription() : null; }).then(function (s) { return s ? s.endpoint : ''; }),
+    new Promise(function (ok) { setTimeout(function () { ok(''); }, 3000); })]).then(null, function () { return ''; });
 }
 function pushDevices(endpoint) { return api('getPushStatus', endpoint).then(function (r) { PUSH.devices = r.devices || []; }); }
 function pushOn(btn) {
@@ -10639,7 +10770,7 @@ function selMore(sel) {
   } else {
     var tags = S.ordersData.tagOptions || [];
     if (!tags.length) { notify('error', 'There are no tags yet.'); return; }
-    h += field('more-pick', 'Tag', selectHtml('more-pick', [{ v: '', t: 'Choose' }].concat(tags.map(function (t) { return { v: String(t.id), t: t.name + (t.canCod ? ' (can pay COD)' : '') }; })), ''),
+    h += field('more-pick', 'Tag', selectHtml('more-pick', [{ v: '', t: 'Choose' }].concat(tags.map(function (t) { return { v: String(t.id), t: t.name + (t.canCod ? ' (COD and pickup)' : '') }; })), ''),
       'Tags belong to the WhatsApp number, so every order of these customers gets or loses the tag.');
   }
   openModal(h + '<div id="moreEffect" aria-live="polite"></div><div class="modal-actions"><button type="button" class="btn secondary" data-modal="cancel">Cancel</button>' +
