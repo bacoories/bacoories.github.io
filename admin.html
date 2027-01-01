@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- Bacoories Admin - admin.html (Stage 19, v43) -->
+<!-- Bacoories Admin - admin.html (Stage 20, v44) -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -560,7 +560,7 @@ select:not([multiple]) { -webkit-appearance: none; appearance: none; padding-rig
 .filter-box > summary::after, .adv-box > summary::after, .pk-adv > summary::after { content: ""; flex: 0 0 10px; width: 10px; height: 10px; margin: -5px 5px 0 auto; border: solid var(--navy); border-width: 0 3px 3px 0; border-radius: 2px; transform: rotate(45deg); transition: transform .2s; }
 .filter-box[open] > summary::after, .adv-box[open] > summary::after, .pk-adv[open] > summary::after { transform: translateY(5px) rotate(225deg); }
 .adv-box { border: 0; border-radius: 18px; background: var(--paper); padding: 0 14px; }
-.step-box, .bk-mins, .cat-list { border-width: 2px !important; border-radius: 20px; }
+.step-box, .cat-list { border-width: 2px !important; border-radius: 20px; }
 .row { border-top: 2px solid var(--cream); }
 .row:hover { background: #fbf7f2; }
 .row .item-main > strong:first-child, .cust-card .sales-top strong, .sales-card .sales-top strong, .review-card .sales-top strong { font-size: 17.5px; }
@@ -680,7 +680,7 @@ select:not([multiple]) { -webkit-appearance: none; appearance: none; padding-rig
 <div id="toastRoot" aria-live="polite"></div>
 
 <script>
-// BACOORIES ADMIN admin.html - Tahap 19 (v43): the admin page without Apps Script
+// BACOORIES ADMIN admin.html - Tahap 20 (v44): the admin page without Apps Script
 (function () {
 'use strict';
 
@@ -760,6 +760,8 @@ select:not([multiple]) { -webkit-appearance: none; appearance: none; padding-rig
    moved back or marked unpaid, and the list "Paid out, but no longer counted" in Profit > Sales commission (with Settled).
    Stage 19 (v43): Delivery / Pickup of every order with the address and a Google Maps link (hidden for "payment only" admins), up to
    10 photos in the Welcome banner, the commission in Profit, and a new password turns off the notifications of other devices.
+   Stage 20 (v44): "Pick your favorite" of the Home page is chosen in Store > Home, and the minimums of a bulk order are one list in
+   Store > Bulk order minimum (whole order, category, menu item, or menu items together).
    ===================================================================== */
 
 var WEB = { url: 'https://wjqkybllzfshtfasvwib.supabase.co', key: 'sb_publishable_kVVIjZDJKJCdvwBEt8j9xA_wDGsK4zz' };      // public address and public key (safe to show)
@@ -854,7 +856,7 @@ var S = {
   act: null,
   vouchers: null, editVoucher: null, sales: null, editSales: null, commSetup: null,
   admins: null, adminSales: null, accessEdit: null,
-  pages: null, editCard: null, editFaq: null,
+  pages: null, editCard: null, editFaq: null, favEdit: null, minEdit: null, minFrom: 'store',
   customers: emptyCustomers(), editChoice: null, cancelled: null,
   sel: emptySel(),                // Stage 17-0: orders ticked for an action on many orders
   selMode: false                  // Stage 17B: the ticks show only after the button Select
@@ -1156,13 +1158,14 @@ function visibleGroups() { return GROUPS.filter(function (g) { return partsOf(g)
 function firstPlace() { var g = visibleGroups()[0]; return g ? partsOf(g)[0][0] : 'dashboard'; }
 function groupByKey(k) { return GROUPS.filter(function (g) { return g[0] === k; })[0]; }
 // the tab a place belongs to; the form of bulk orders is a page of Settings that is opened from Orders > Bulk
+function inOrders(p) { return p === 'settings:bulk' || p === 'settings:bulkmin' && S.minFrom === 'bulk'; }      // Stage 20
 function groupOf(p) {
   var k = placeKey(p);
-  if (p === 'settings:bulk') return groupByKey('orders');
+  if (inOrders(p)) return groupByKey('orders');
   if (k === 'store' || k === 'settings' || k === 'pages') return groupByKey('store');
   return GROUPS.filter(function (g) { return g[2].some(function (x) { return placeKey(x[0]) === k; }); })[0] || GROUPS[0];
 }
-function partNow(p) { return p === 'settings:bulk' ? 'bulk' : groupOf(p)[0] === 'store' ? 'store' : p; }      // the part that is marked in the bar
+function partNow(p) { return inOrders(p) ? 'bulk' : groupOf(p)[0] === 'store' ? 'store' : p; }      // the part that is marked in the bar
 function placeNow() {
   var part = { ingredients: S.ing && S.ing.sec, profit: S.profitPart, settings: S.setPage, pages: S.pagePart, store: S.storePage }[S.tab];
   return S.tab + (part ? ':' + part : '');
@@ -1270,7 +1273,7 @@ function resetState() {
   S.setPage = ''; S.pagePart = ''; S.storePage = ''; S.profitPart = ''; S.salesPart = 'profile'; S.adminAdd = false; S.act = null;      // Stage 18B
   S.vouchers = null; S.editVoucher = null; S.sales = null; S.editSales = null; S.commSetup = null;
   S.admins = null; S.adminSales = null; S.accessEdit = null;
-  S.pages = null; S.editCard = null; S.editFaq = null;
+  S.pages = null; S.editCard = null; S.editFaq = null; S.favEdit = null; S.minEdit = null;
   S.customers = emptyCustomers(); S.editChoice = null; S.cancelled = null;
   if (typeof emptyIng === 'function') { clearTimeout(S.ing && S.ing.saveTimer); S.ing = emptyIng(); }   // Stage 13
   if (typeof emptyBulk === 'function') S.bulk = emptyBulk();   // Stage 15
@@ -1493,7 +1496,7 @@ function tabEditing(name) {
     var i = S.ing, l = ingLocalGet();
     return !!(i.edit || i.recipe || i.many || i.saving || i.confirmAt || (l && !l.synced));
   }
-  if (name === 'pages') return !!(S.editCard || S.pagePick || formTyped('contactForm'));
+  if (name === 'pages') return !!(S.editCard || S.favEdit || S.pagePick || formTyped('contactForm'));
   if (name === 'admins') return formTyped('adminForm');
   return false;
 }
@@ -1509,7 +1512,7 @@ function formTyped(id) {
 var FRESH_17C = ['profit', 'customers', 'vouchers', 'sales', 'reviews'];
 // Stage 17B: something of the menu, bundles, promos, layout or settings is being edited: never load over it
 function catalogEditing() {
-  return !!(S.editFlavor || S.editPackage || S.editPromo || S.editChoice || S.flPick || S.layoutOrder || S.frameEdit || S.catEdit || S.menuCatEdit || payChanged() ||
+  return !!(S.editFlavor || S.editPackage || S.editPromo || S.editChoice || S.flPick || S.layoutOrder || S.frameEdit || S.catEdit || S.menuCatEdit || S.minEdit || payChanged() ||
     document.querySelector('#screen-settings .set-unsaved:not([hidden]), #screen-layout .set-unsaved:not([hidden])'));
 }
 function screenBox(name) { return name === 'orders' ? $('ordersList') : $('screen-' + name); }
@@ -1531,6 +1534,7 @@ function loadScreen(name) {
 // Stage 18B: opens a place: 'orders', 'ingredients:stock', 'settings:payment'
 function showTab(place) {
   place = placeFix(place);
+  if (place === 'settings:bulkmin' && placeNow() !== place) S.minFrom = placeNow() === 'settings:bulk' ? 'bulk' : 'store';      // Stage 20: where Back goes
   var name = placeKey(place), moved = setPart(name, placePart(place));
   S.tab = name;
   rememberPlace(place);
@@ -1570,8 +1574,8 @@ function setPart(name, part) {
   }
   if (!key) return false;
   old = S[key]; S[key] = part;
-  if (name === 'pages' && old !== part) { S.editCard = null; S.pagePick = null; }
-  if (name === 'settings' && old !== part) S.payEdit = null;
+  if (name === 'pages' && old !== part) { S.editCard = null; S.pagePick = null; S.favEdit = null; }
+  if (name === 'settings' && old !== part) { S.payEdit = null; S.minEdit = null; }
   return old !== part;
 }
 function drawPart(name) {
@@ -4125,12 +4129,14 @@ var SET_PAGES = {
           (can('pages') ? ' <button type="button" class="btn secondary small" data-act="place" data-place="pages:contact">Change in Contact</button>' : '') + '</p>');
     }
   },
-  bulk: { title: 'Bulk order form', save: 'Save form', back: ['bulk', 'Back to bulk orders'], html: bulkFormHtml, read: readBulkPage }      // Stage 15 (C2)
+  bulk: { title: 'Bulk order form', save: 'Save form', back: ['bulk', 'Back to bulk orders'], html: bulkFormHtml, read: readBulkPage },      // Stage 15 (C2)
+  bulkmin: { title: 'Bulk order minimum', draw: bulkMinsHtml }      // Stage 20: every change is saved at once
 };
 function renderSettings() {
   var box = $('screen-settings'), pg = SET_PAGES[S.setPage];
   if (!pg || !S.catalog) { box.innerHTML = ''; return; }
   S.payEdit = null;
+  if (pg.draw) { box.innerHTML = pg.draw(); SET_SNAP = setValues(); return; }
   box.innerHTML = pageTop(pg.back ? pg.back[0] : 'store', pg.back ? pg.back[1] : 'Back to Store', pg.title) +
     '<form id="settingsForm" class="page-form" data-page="' + S.setPage + '" data-form="settings" novalidate>' + pg.html(S.catalog.settings) +
     '<div class="editor-actions form-save"><button type="submit" class="btn" id="btnSaveSettings">' + pg.save + '</button></div></form>';
@@ -4352,12 +4358,13 @@ function missingStarterKinds() {
 var PAGE_PARTS = { home: 'Home', faq: 'FAQ', contact: 'Contact' };
 function renderPages() {
   if (S.editCard) { renderCardEditor(false); return; }
+  if (S.favEdit) { renderFav(); return; }                                     // Stage 20
   var p = S.pages, part = S.pagePart, h, typed = contactKeep();                // Stage 17C-2
   hubRefresh();
   if (!PAGE_PARTS[part]) { $('screen-pages').innerHTML = ''; return; }
   if (part === 'home') {
     var cards = p.cards.slice().sort(byOrder), missing = missingStarterKinds();
-    h = backBtn('store', 'Back to Store') + head('Home', pageHeadBtns('HOME', p.cards.length, '<button type="button" class="btn small" id="btnCardAdd" data-act="card-add">Add card</button>') + reloadBtn('pages')) + '<div id="homePanel">';
+    h = backBtn('store', 'Back to Store') + head('Home', pageHeadBtns('HOME', p.cards.length, '<button type="button" class="btn small" id="btnCardAdd" data-act="card-add">Add card</button>') + reloadBtn('pages')) + '<div id="homePanel">' + favRow();
     if (!cards.length) h += '<p class="muted">No cards yet, so the Home page is hidden on the website.</p>';
     else {
       h += '<p class="muted">Cards of the Home page, from top to bottom. Buyers still start on the Order page.</p>' + pagePickBar('HOME') + '<div class="rows" id="cardRows">' +
@@ -4410,6 +4417,95 @@ function saveContactForm() {
       notify('ok', r.changed ? 'Contact saved. Tap Apply to website to update the website.' : 'Contact saved (nothing changed).');
     });
   });
+}
+
+/* ----- Stage 20: Pick your favorite, the strip of menu items under the Welcome banner ----- */
+var FAV_MAX = 12, FAV_TITLE = 'Pick your favorite';
+function favMenu(id) { return findBy(S.pages.menu || [], id); }
+function bareName(s) { return String(s || '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim(); }
+// its own picture, or the one of the same menu item in another size, like the website does: {url, mini} or null
+function favPic(m) {
+  if (m.picture) return { url: m.picture, mini: false };
+  var n = bareName(m.name).toLowerCase(), o = n === m.name.trim().toLowerCase() ? null : (S.pages.menu || []).filter(function (x) { return x.id !== m.id && x.picture && bareName(x.name).toLowerCase() === n; })[0];
+  return o ? { url: o.picture, mini: true } : null;
+}
+function favChips(m) { return (m.onMenu ? '' : chip('off', 'Not on the menu now')) + (favPic(m) ? '' : chip('warn', 'No picture')); }
+function favShown(m) { return m.onMenu && !!favPic(m); }
+function favRow() {
+  var f = S.pages.favorites, L, off;
+  if (!f || S.pagePick) return '';
+  L = f.items.filter(function (x) { return favMenu(x.id); }); off = L.filter(function (x) { return !favShown(favMenu(x.id)); }).length;
+  return '<div class="rows fav-home"><div class="row page-row"><span class="item-main"><span class="page-kind">Under the Welcome banner</span><strong>' + esc(f.title || FAV_TITLE) + '</strong><span class="muted small-text">' +
+    esc(L.length ? plural(L.length, 'menu item', 'menu items') + ': ' + L.map(function (x) { return x.name || favMenu(x.id).name; }).join(', ') : 'No menu items chosen yet, so it is hidden') +
+    (off ? '. ' + off + ' of them ' + (off === 1 ? 'is' : 'are') + ' hidden now' : '') + '</span></span>' +
+    '<button type="button" class="page-sw" role="switch" aria-checked="' + (f.on ? 'true' : 'false') + '" data-act="fav-on" aria-label="Show ' + esc(f.title || FAV_TITLE) + ' on the website"><span class="sw-track" aria-hidden="true"></span><span class="sw-text">' + (f.on ? 'On' : 'Off') + '</span></button>' +
+    '<span class="page-btns"><button type="button" class="btn secondary small" data-act="fav-edit">Edit</button></span></div></div>';
+}
+function favOpen() {
+  var f = S.pages.favorites;
+  S.favEdit = { on: f.on, title: f.title || '', items: f.items.filter(function (x) { return favMenu(x.id); }).map(function (x) { return { id: x.id, name: x.name || '' }; }) };
+  S.favEdit.snap = favText(); renderFav(); window.scrollTo(0, 0);
+}
+function favText() { var e = S.favEdit; return JSON.stringify([e.on, e.title, e.items]); }
+function favKeep() {
+  var e = S.favEdit;
+  if (!$('favForm')) return;
+  e.on = $('fv-on').checked; e.title = $('fv-title').value.trim();
+  e.items.forEach(function (x) { var b = $('fv-n-' + x.id); if (b) x.name = b.value.trim(); });
+}
+function renderFav() {
+  var e = S.favEdit, n = e.items.length, br = e.items.some(function (x) { var s = x.name || favMenu(x.id).name; return bareName(s) && bareName(s) !== s; });
+  $('screen-pages').innerHTML = '<div class="detail-top"><button type="button" class="btn secondary small" data-act="fav-back">Back to Home</button></div><h1>' + FAV_TITLE + '</h1>' +
+    '<p class="muted">Menu items under the Welcome banner of the Home page. Buyers tap one to go to the menu.</p><form id="favForm" data-form="fav" novalidate><div class="panel">' +
+    field('fv-title', 'Title (optional)', textInput('fv-title', e.title, 'maxlength="60" autocomplete="off" placeholder="' + FAV_TITLE + '"')) + checkBox('fv-on', 'Show on website', e.on) + '</div>' +
+    '<div class="panel"><h2>Menu items</h2><p class="hint">In this order. Sold out menu items and menu items that are not on the menu are left out by themselves.</p>' +
+    (n ? '<ol class="fav-list" id="favList">' + e.items.map(function (x, i) {
+      var m = favMenu(x.id), p = favPic(m), b = function (act, d, text, off) { return '<button type="button" class="btn secondary small" data-act="' + act + '" data-i="' + i + '" data-d="' + d + '"' + (off ? ' disabled' : '') + ' aria-label="' + text + ' ' + esc(m.name) + '">' + text + '</button>'; };
+      return '<li>' + (p ? '<img src="' + esc(p.url) + '" alt=""' + (p.mini ? ' class="is-mini"' : '') + ' loading="lazy">' : '<span class="fav-none">No picture</span>') + '<span class="fav-main"><strong>' + esc(m.name) + '</strong>' + favChips(m) + '</span>' +
+        field('fv-n-' + x.id, 'Name on the Home page', textInput('fv-n-' + x.id, x.name, 'maxlength="60" autocomplete="off" placeholder="' + esc(m.name) + '"')) +
+        '<span class="fav-btns">' + b('fav-move', -1, 'Up', !i) + b('fav-move', 1, 'Down', i === n - 1) + b('fav-remove', 0, 'Remove') + '</span></li>';
+    }).join('') + '</ol>' : '<p class="muted">Nothing chosen yet.</p>') +
+    '<div class="btn-row">' + (n < FAV_MAX ? '<button type="button" class="btn secondary" data-act="fav-add">Add menu items</button>' : '') + (br ? '<button type="button" class="btn secondary" data-act="fav-bare">Names without ( )</button>' : '') +
+    (n > 1 ? '<button type="button" class="btn secondary" data-act="fav-clear">Remove all</button>' : '') + '</div></div>' +
+    '<div class="editor-actions form-save"><button type="submit" class="btn" id="btnSaveFav">Save</button></div></form>';
+}
+function favRedraw() { var y = window.scrollY; renderFav(); window.scrollTo(0, y); }
+function favSend(d, text, done) {
+  return act($('btnSaveFav'), function () {
+    return api('saveFavorites', { on: d.on, title: d.title, items: d.items }).then(function (r) {
+      S.pages.favorites = r.favorites;
+      if (done) done();
+      if (r.changed) pagesChanged();
+      renderPages();
+      notify('ok', r.changed ? text + ' Tap Apply to website to update the website.' : 'Nothing changed.');
+    });
+  });
+}
+function favSave() {
+  favKeep();
+  var e = S.favEdit;
+  if (e.on && !e.items.length) { notify('error', 'Add the menu items first, or untick Show on website.'); return Promise.resolve(); }
+  return favSend(e, 'Saved.', function () { S.favEdit = null; window.scrollTo(0, 0); });
+}
+function favAdd() {
+  favKeep();
+  var have = {}, list = (S.pages.menu || []).filter(function (m) { return !S.favEdit.items.some(function (x) { return x.id === m.id; }); }).sort(byOrder);
+  S.favAdd = have;
+  openModal('<h2 id="modalTitle">Add menu items</h2>' + (list.length ? tickList(list.map(function (m) { return { id: m.id, name: m.name, chip: favChips(m) }; }), have, 'data-fav-tick') : '<p class="muted">Every menu item is in the list already.</p>') +
+    '<div class="modal-actions"><button type="button" class="btn secondary" data-modal="cancel">Cancel</button>' + (list.length ? '<button type="button" class="btn" data-act="fav-add-ok">Add</button>' : '') + '</div>');
+}
+function favAddOk() {
+  var e = S.favEdit, L = (S.pages.menu || []).slice().sort(byOrder).filter(function (m) { return S.favAdd[m.id]; });
+  if (!L.length) { notify('error', 'Tick at least one menu item.'); return; }
+  if (e.items.length + L.length > FAV_MAX) { notify('error', 'There is room for ' + plural(FAV_MAX - e.items.length, 'more menu item', 'more menu items') + '.'); return; }
+  L.forEach(function (m) { e.items.push({ id: m.id, name: '' }); });
+  closeModal(false); favRedraw();
+}
+function favBack() {
+  favKeep();
+  var go = function () { S.favEdit = null; renderPages(); window.scrollTo(0, 0); };
+  if (favText() === S.favEdit.snap) { go(); return; }
+  return confirmBox({ title: 'Leave without saving?', text: 'The changes on this page are not saved yet.', ok: 'Leave', cancel: 'Stay' }).then(function (yes) { if (yes) go(); });
 }
 
 /* ----- Card editor ----- */
@@ -4720,7 +4816,8 @@ function renderStore() {
   h += hubList('', own || set ? [own ? hubRow('store:open', 'Schedule' + (set ? ' and closed message' : ''), 'Opens at, closes at' + (set ? ', Info, text while closed' : '')) : hubRow('store:open', 'Closed message', 'Info, text while closed')] : []);
   if (set) {
     var on = pays && pays.filter(function (p) { return p.enabled; }).map(function (p) { return PAY_LABEL[p.method] || p.label; }).join(', ');
-    h += hubList('Buying', [hubRow('settings:payment', 'Payment', on || 'Cash (COD), Bank transfer, QRIS'), hubRow('settings:rules', 'Order rules', 'Pending orders per number, max per customer')]);
+    h += hubList('Buying', [hubRow('settings:payment', 'Payment', on || 'Cash (COD), Bank transfer, QRIS'), hubRow('settings:rules', 'Order rules', 'Pending orders per number, max per customer'),
+      hubRow('settings:bulkmin', 'Bulk order minimum', S.catalog ? bulkMinText() : 'Whole order, category, menu items')]);
     h += hubList('What buyers read', [hubRow('settings:texts', 'Website texts', 'Running text, allergy, sold out'), hubRow('settings:checkout', 'Checkout and receipt', 'Checkout note, notes per item, receipt text'),
       hubRow('settings:wa', 'WhatsApp and links', 'Store name, message template, website link')]);
   }
@@ -9585,65 +9682,135 @@ function bulkFormHtml(s) {
     panel('WhatsApp message', field('st-bulk-wa', 'Message', textArea('st-bulk-wa', tpl, 1000, 9),
       'You can use {store}, {name}, {purpose}, {area}, {date}, {menu}, {total} and {note}.') +
       '<div class="btn-row bk-wa-row"><button type="button" class="btn secondary small" data-act="bk-wa-default">Use the standard message</button></div>') +
-    // Stage 16 (butir 16): minimum per category and per menu item
-    panel('', bulkMinsHtml(s));
+    // Stage 20: the minimums have their own page
+    panel('Minimum order', '<p class="wa-shop">' + esc(bulkMinText()) + ' <button type="button" class="btn secondary small" data-act="place" data-place="settings:bulkmin">Change minimum order</button></p>');
 }
 function readBulkPage() {
-  var bk = readBulkSettings(), mins = bk.error ? null : readBulkMins();
-  if (bk.error) return bk;
-  if (mins.error) return mins;
-  return {
-    data: bk,
-    after: function (r) {
-      if (!mins.changed) return r;
-      return api('saveBulkMinimums', { categories: mins.categories, flavors: mins.flavors }).then(function (m) {
-        var cm = {}, fm = {};
-        m.categories.forEach(function (c) { cm[c.id] = c.bulkMinPcs; });
-        m.flavors.forEach(function (f) { fm[f.id] = f.bulkMinPcs; });
-        (S.catalog.categories || []).forEach(function (c) { if (c.id in cm) c.bulkMinPcs = cm[c.id]; });
-        S.catalog.flavors.forEach(function (f) { if (f.id in fm) f.bulkMinPcs = fm[f.id]; });
-        r.settings.bulk_min_pcs = '';
-        if (m.changed) r.settings.has_unapplied_changes = 'TRUE';
-        return r;
-      });
-    }
-  };
+  var bk = readBulkSettings();
+  return bk.error ? bk : { data: bk };
 }
 var BULK_WA_DEFAULT = "Hi {store}, I'd like to place a bulk order.\nName: {name}\nPurpose: {purpose}\nArea: {area}\nDate needed: {date}\nMenu:\n{menu}\nTotal: {total}\nNote: {note}";
-function bulkMinsHtml(s) {
-  var cats = savedCategories(), many = cats.length > 1;
-  var menus = S.catalog.flavors.filter(function (f) { return f.bulkAvailable || (f.bulkMinPcs !== null && f.bulkMinPcs !== undefined); }).sort(byOrder);
-  var inp = function (attr, id, v, name) {
-    return '<input type="text" id="bmin-' + attr.slice(10) + '-' + id + '" inputmode="numeric" autocomplete="off" placeholder="None" ' + attr + '="' + id + '" value="' + esc(v === null || v === undefined ? '' : v) + '" aria-label="Minimum pcs of ' + esc(name) + '">';
-  };
-  var h = '<fieldset class="checks bk-mins"><legend>Minimum pcs in a bulk order</legend>' +
-    '<p class="hint">Empty = no minimum. Only checked for what the buyer orders. A category counts all its menu items together.</p>';
-  if (s.bulk_min_pcs) h += '<p class="notice notice-warn bk-old-min">The old "minimum total pcs" (' + esc(s.bulk_min_pcs) + ' pcs) is removed when you tap Save form.</p>';
-  h += '<div class="bk-min-list"><p class="bk-min-head">Per category</p>' + cats.map(function (c) {
-    return '<label class="bk-min-row"><span>' + esc(c.name) + '</span>' + inp('data-bmin-cat', c.id, c.bulkMinPcs, c.name) + '</label>';
-  }).join('') + '</div>';
-  h += '<div class="bk-min-list"><p class="bk-min-head">Per menu item</p>' + (menus.length ? menus.map(function (f) {
-    return '<label class="bk-min-row"><span>' + esc(f.name) + (many ? ' <span class="muted small-text">' + esc(categoryName(f.categoryId)) + '</span>' : '') +
-      (f.bulkAvailable ? '' : ' <span class="muted small-text">(not in the form)</span>') + '</span>' + inp('data-bmin-fl', f.id, f.bulkMinPcs, f.name) + '</label>';
-  }).join('') : '<p class="muted">No menu item is ticked "Available for bulk order" yet.</p>') + '</div></fieldset>';
-  return h;
+// ---------- Stage 20: Bulk order minimum. One list; a rule counts for the whole order, every ticked category, every ticked menu item, or the ticked menu items together ----------
+var MIN_MAX = 99999, MIN_KINDS = {
+  ALL: { label: 'Whole order', about: 'All pieces of the order count together.' },
+  CAT: { label: 'Category', about: 'The menu items of a category count together. Every ticked category needs this minimum.' },
+  ITEM: { label: 'Each menu item', about: 'Every ticked menu item needs this minimum by itself.' },
+  SET: { label: 'Menu items together', about: 'The ticked menu items count together, whatever their category.' }
+};
+function minGroups() {
+  var g = [];
+  try { g = JSON.parse(S.catalog.settings.bulk_groups || '[]'); } catch (e) { g = []; }
+  return (Array.isArray(g) ? g : []).filter(function (x) { return x && Array.isArray(x.items) && x.min > 0; });
 }
-function readBulkMins() {
-  if (!document.querySelector('[data-bmin-cat]')) return { changed: false };
-  var out = { categories: [], flavors: [], changed: !!(S.catalog.settings && S.catalog.settings.bulk_min_pcs) }, bad = null;
-  var read = function (attr, list, cur) {
-    Array.prototype.forEach.call(document.querySelectorAll('[' + attr + ']'), function (el) {
-      var v = el.value.trim(), id = Number(el.getAttribute(attr));
-      if (v && (!/^\d{1,5}$/.test(v) || Number(v) < 1)) { if (!bad) bad = el; return; }
-      var now = cur(id), n = v ? Number(v) : null;
-      if ((now === undefined ? null : now) !== n) out.changed = true;
-      list.push({ id: id, min: v });
-    });
+// the rules as they are saved; categories and menu items with the same minimum are one line
+function minRules() {
+  var out = [], all = Number(S.catalog.settings.bulk_min_pcs) || 0;
+  var same = function (t, list) {
+    var by = {};
+    list.forEach(function (x) { if (!x.bulkMinPcs) return; if (!by[x.bulkMinPcs]) { by[x.bulkMinPcs] = { t: t, ids: [], min: x.bulkMinPcs }; out.push(by[x.bulkMinPcs]); } by[x.bulkMinPcs].ids.push(x.id); });
   };
-  read('data-bmin-cat', out.categories, function (id) { var c = categoryById(id); return c ? c.bulkMinPcs : null; });
-  read('data-bmin-fl', out.flavors, function (id) { var f = findBy(S.catalog.flavors, id); return f ? f.bulkMinPcs : null; });
-  if (bad) { bad.focus(); return { error: 'A bulk minimum must be empty or a whole number from 1 to 99999.', focus: null }; }
+  if (all) out.push({ t: 'ALL', ids: [], min: all });
+  same('CAT', savedCategories());
+  minGroups().forEach(function (g) { var ids = g.items.filter(function (i) { return findBy(S.catalog.flavors, i); }); if (ids.length) out.push({ t: 'SET', ids: ids, min: g.min, name: g.name || '' }); });
+  same('ITEM', S.catalog.flavors.slice().sort(byOrder));
   return out;
+}
+function minName(t, id) { var f = t === 'CAT' ? categoryById(id) : findBy(S.catalog.flavors, id); return f ? f.name : '#' + id; }
+function minTitle(x) {
+  var n = x.ids.length;
+  if (x.t === 'ALL') return 'Whole order';
+  if (x.t === 'SET') return x.name || plural(n, 'menu item', 'menu items together');
+  return n === 1 ? minName(x.t, x.ids[0]) : x.t === 'CAT' ? 'Each of ' + n + ' categories' : 'Each of ' + n + ' menu items';
+}
+function bulkMinText() {
+  var L = minRules();
+  return L.length ? L.slice(0, 3).map(function (x) { return minTitle(x) + ': ' + x.min + ' pcs'; }).join(', ') + (L.length > 3 ? ' and ' + (L.length - 3) + ' more' : '') : 'No minimum yet';
+}
+function bulkMinsHtml() {
+  var from = S.minFrom === 'bulk' && can('bulk');
+  if (S.minEdit) return minEditHtml();
+  var L = minRules(), h = backBtn(from ? 'settings:bulk' : 'store', from ? 'Back to Bulk order form' : 'Back to Store') +
+    head('Bulk order minimum', '<button type="button" class="btn small" data-act="min-new">Add minimum</button>') +
+    '<p class="muted">Only checked for what the buyer orders. An order has to reach every minimum that counts for it.</p>';
+  if (!L.length) return h + '<div class="empty"><p>No minimum yet: a bulk order can be any number of pieces.</p></div>';
+  return h + '<div class="rows" id="minRows">' + L.map(function (x, i) {
+    var t = minTitle(x), names = x.ids.length > 1 || x.name ? x.ids.map(function (id) { return minName(x.t, id); }).join(x.t === 'SET' ? ' + ' : ', ') : '';
+    return '<div class="row page-row"><span class="item-main"><span class="page-kind">' + esc(MIN_KINDS[x.t].label) + '</span><strong>' + esc(t) + '</strong>' + (names ? '<span class="muted small-text">' + esc(names) + '</span>' : '') + '</span>' +
+      '<strong class="min-n">' + x.min + ' pcs' + (x.ids.length > 1 && x.t !== 'SET' ? ' each' : '') + '</strong>' +
+      '<span class="page-btns"><button type="button" class="btn secondary small" data-act="min-edit" data-i="' + i + '" aria-label="Edit ' + esc(t) + '">Edit</button>' +
+      '<button type="button" class="btn secondary small" data-act="min-remove" data-i="' + i + '" aria-label="Remove ' + esc(t) + '">Remove</button></span></div>';
+  }).join('') + '</div>';
+}
+function tickList(list, ids, attr) {
+  return '<div class="tick-head"><strong id="tickN">' + tickText(ids) + '</strong><span class="cust-bar-links"><button type="button" class="link-btn" data-act="tick-all" data-on="1">Tick all</button><button type="button" class="link-btn" data-act="tick-all" data-on="">Clear</button></span></div>' +
+    '<div class="rows tick-list">' + list.map(function (x) {
+      return '<label class="row page-row fl-pick-row' + (ids[x.id] ? ' is-picked' : '') + '"><input type="checkbox" ' + attr + ' value="' + x.id + '"' + (ids[x.id] ? ' checked' : '') + '><span class="item-main"><strong>' + esc(x.name) + '</strong>' +
+        (x.sub ? '<span class="muted small-text">' + esc(x.sub) + '</span>' : '') + (x.chip ? '<span class="tick-chips">' + x.chip + '</span>' : '') + '</span></label>';
+    }).join('') + '</div>';
+}
+function tickText(ids) { var n = Object.keys(ids).length; return n ? n + ' ticked' : ids === S.favAdd ? 'Tick the menu items' : 'Tick what it counts for'; }
+function minChoices(t, ids) {
+  var many = savedCategories().length > 1;
+  if (t === 'CAT') return savedCategories().map(function (c) { return { id: c.id, name: c.name }; });
+  return S.catalog.flavors.filter(function (f) { return f.bulkAvailable || ids[f.id]; }).sort(byOrder).map(function (f) {
+    return { id: f.id, name: f.name, sub: many ? categoryName(f.categoryId) : '', chip: f.bulkAvailable ? '' : chip('off', 'Not in the form') };
+  });
+}
+function minEditHtml() {
+  var e = S.minEdit, k = MIN_KINDS[e.t], list = e.t === 'ALL' ? [] : minChoices(e.t, e.ids);
+  return '<div class="detail-top"><button type="button" class="btn secondary small" data-act="min-back">Back to Bulk order minimum</button></div><h1>' + (e.i === null ? 'Add minimum' : 'Edit minimum') + '</h1>' +
+    '<form id="minForm" class="panel" data-form="bulk-min" novalidate>' +
+    field('mn-kind', 'Counts for', selectHtml('mn-kind', Object.keys(MIN_KINDS).map(function (x) { return { v: x, t: MIN_KINDS[x].label }; }), e.t), k.about) +
+    (e.t === 'ALL' ? '' : list.length ? tickList(list, e.ids, 'data-min-tick') : '<p class="muted">No menu item is ticked "Available for bulk order" yet.</p>') +
+    (e.t === 'SET' ? field('mn-name', 'Name for buyers (optional)', textInput('mn-name', e.name, 'maxlength="60" autocomplete="off" placeholder="For example: Mini cookies"'), 'Empty = the names of the menu items.') : '') +
+    field('mn-min', 'Minimum pcs', textInput('mn-min', e.min, 'inputmode="numeric" maxlength="5" autocomplete="off" class="min-in"')) +
+    '<div class="editor-actions"><button type="submit" class="btn" id="btnSaveMin">Save minimum</button></div></form>';
+}
+function minKeep() { var e = S.minEdit; if ($('mn-min')) e.min = $('mn-min').value.trim(); if ($('mn-name')) e.name = $('mn-name').value.trim(); }
+function minOpen(i) {
+  var x = i === null ? { t: 'ALL', ids: [], min: '' } : minRules()[i], ids = {};
+  if (!x) return;
+  if (i === null && Number(S.catalog.settings.bulk_min_pcs)) x.t = 'CAT';
+  x.ids.forEach(function (id) { ids[id] = true; });
+  S.minEdit = { i: i, t: x.t, ids: ids, min: String(x.min), name: x.name || '' };
+  renderSettings(); window.scrollTo(0, 0);
+}
+// the whole list goes to the server; a category or menu item has one minimum, so the newest one counts
+function minSend(L, text) {
+  var whole = '', cm = {}, fm = {}, groups = [];
+  L.forEach(function (x) {
+    if (x.t === 'ALL') whole = String(x.min);
+    else if (x.t === 'SET') groups.push({ items: x.ids, min: x.min, name: x.name || '' });
+    else x.ids.forEach(function (id) { (x.t === 'CAT' ? cm : fm)[id] = x.min; });
+  });
+  return act($('btnSaveMin'), function () {
+    return api('saveBulkMinimums', { whole: whole, groups: groups, categories: savedCategories().map(function (c) { return { id: c.id, min: cm[c.id] || '' }; }),
+      flavors: S.catalog.flavors.map(function (f) { return { id: f.id, min: fm[f.id] || '' }; }) }).then(function (m) {
+      m.categories.forEach(function (c) { var o = categoryById(c.id); if (o) o.bulkMinPcs = c.bulkMinPcs; });
+      m.flavors.forEach(function (f) { var o = findBy(S.catalog.flavors, f.id); if (o) o.bulkMinPcs = f.bulkMinPcs; });
+      S.catalog.settings.bulk_min_pcs = m.whole || ''; S.catalog.settings.bulk_groups = JSON.stringify(m.groups || []);
+      if (m.changed) { S.unapplied = true; S.dirty.dashboard = true; }
+      S.minEdit = null; updateChrome(); renderSettings(); window.scrollTo(0, 0);
+      notify('ok', m.changed ? text + ' Tap Apply to website to update the website.' : 'Nothing changed.');
+    });
+  });
+}
+function minSave() {
+  minKeep();
+  var e = S.minEdit, ids = Object.keys(e.ids).map(Number), L = minRules(), bad = null;
+  if (e.t !== 'ALL' && !ids.length) bad = [e.t === 'CAT' ? 'Tick at least one category.' : 'Tick the menu items.', null];
+  else if (e.t === 'SET' && ids.length < 2) bad = ['Tick at least two menu items, or choose "Each menu item".', null];
+  else if (!/^\d{1,5}$/.test(e.min) || Number(e.min) < 1) bad = ['Enter the minimum: a whole number from 1 to ' + MIN_MAX + '.', 'mn-min'];
+  if (bad) { notify('error', bad[0]); if (bad[1]) $(bad[1]).focus(); return Promise.resolve(); }
+  L = L.filter(function (x, i) { return i !== e.i && !(e.t === 'ALL' && x.t === 'ALL'); });
+  if (e.t === 'CAT' || e.t === 'ITEM') L.forEach(function (x) { if (x.t === e.t) x.ids = x.ids.filter(function (id) { return !e.ids[id]; }); });
+  L.push({ t: e.t, ids: ids, min: Number(e.min), name: e.t === 'SET' ? e.name : '' });
+  return minSend(L, 'Minimum saved.');
+}
+function minRemove(i) {
+  var L = minRules(), x = L[i];
+  if (!x) return Promise.resolve();
+  return confirmBox({ title: 'Remove this minimum?', text: minTitle(x) + ', ' + x.min + ' pcs.', ok: 'Remove', danger: true }).then(function (yes) { if (yes) return minSend(L.filter(function (y, k) { return k !== i; }), 'Minimum removed.'); });
 }
 function readBulkSettings() {
   if (!$('st-bulk-on')) return {};
@@ -9658,6 +9825,46 @@ function readBulkSettings() {
   return out;
 }
 
+addAction('fav-on', function () { var f = S.pages.favorites; return favSend({ on: !f.on, title: f.title, items: f.items }, f.on ? 'Switched off.' : 'Switched on.'); });
+addAction('fav-edit', function () { favOpen(); });
+addAction('fav-back', function () { return favBack(); });
+addAction('fav-add', function () { favAdd(); });
+addAction('fav-add-ok', function () { favAddOk(); });
+addAction('fav-bare', function () { favKeep(); S.favEdit.items.forEach(function (x) { x.name = bareName(x.name || favMenu(x.id).name) || x.name; }); favRedraw(); });
+addAction('fav-clear', function () { favKeep(); S.favEdit.items = []; favRedraw(); });
+addAction('fav-remove', function (el) { favKeep(); S.favEdit.items.splice(Number(el.getAttribute('data-i')), 1); favRedraw(); });
+addAction('fav-move', function (el) {
+  favKeep();
+  var L = S.favEdit.items, i = Number(el.getAttribute('data-i')), j = i + Number(el.getAttribute('data-d')), x = L[i];
+  if (!L[i] || !L[j]) return;
+  L[i] = L[j]; L[j] = x; favRedraw();
+});
+addAction('min-new', function () { minOpen(null); });
+addAction('min-edit', function (el) { minOpen(Number(el.getAttribute('data-i'))); });
+addAction('min-back', function () { S.minEdit = null; renderSettings(); window.scrollTo(0, 0); });
+addAction('min-remove', function (el) { return minRemove(Number(el.getAttribute('data-i'))); });
+addAction('tick-all', function (el) {                                    // Stage 20: every box of the list on the screen
+  var on = !!el.getAttribute('data-on');
+  Array.prototype.forEach.call(document.querySelectorAll('.tick-list input'), function (b) { if (b.checked !== on) { b.checked = on; tickChanged(b); } });
+});
+// a box of a tick list: the list of the minimum that is being edited, or the menu items to add to Pick your favorite
+function tickChanged(b) {
+  var ids = b.hasAttribute('data-min-tick') ? S.minEdit && S.minEdit.ids : S.favAdd;
+  if (!ids) return;
+  if (b.checked) ids[b.value] = true; else delete ids[b.value];
+  b.closest('.row').classList.toggle('is-picked', b.checked);
+  $('tickN').textContent = tickText(ids);
+}
+document.addEventListener('change', function (ev) {
+  var x = ev.target;
+  if (!x || !x.matches) return;
+  if (x.matches('.tick-list input')) tickChanged(x);
+  else if (x.id === 'mn-kind' && S.minEdit) {
+    minKeep();
+    if ((x.value === 'CAT') !== (S.minEdit.t === 'CAT')) S.minEdit.ids = {};
+    S.minEdit.t = x.value; renderSettings(); $('mn-kind').focus();
+  }
+});
 EXTRA_ACTIONS['bk-new'] = function () { bulkOpen(null); };
 EXTRA_ACTIONS['bk-mode'] = function () { var on = !S.bulk.picking; bkPickEnd(); S.bulk.picking = on; bkSync(); };
 EXTRA_ACTIONS['bk-clear'] = function () { S.bulk.pick = {}; bkSync(); };
@@ -9677,6 +9884,8 @@ EXTRA_ACTIONS['bk-prev'] = function () { S.bulk.page = Math.max(1, S.bulk.page -
 EXTRA_ACTIONS['bk-next'] = function () { S.bulk.page = S.bulk.page + 1; act(null, function () { return loaders.bulk(); }); };
 Object.keys(EXTRA_ACTIONS).forEach(function (k) { if (k.indexOf('bk-') === 0) ACTIONS[k] = EXTRA_ACTIONS[k]; });   // ACTIONS was filled before this part
 EXTRA_FORMS['bulk'] = function () { bulkSave(); };
+EXTRA_FORMS['bulk-min'] = function () { minSave(); };
+EXTRA_FORMS['fav'] = function () { favSave(); };
 EXTRA_FORMS['bk-filter'] = function () {
   bkPickEnd();
   var f = S.bulk.filter;
@@ -9874,13 +10083,12 @@ addAction('bk-wa-default', function () {
     '.qris-paste { margin: 0 0 10px; }' +
     '#st-qris-text { font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; }' +
     '.bk-wa-row { margin: -6px 0 14px; }' +
-    '.bk-mins { margin-top: 6px; }' +
-    '.bk-min-list { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 4px 12px; margin: 0 0 10px; }' +
-    '.bk-min-head { margin: 6px 0 2px; font-weight: 700; font-size: 14px; color: var(--muted); }' +
-    '.bk-min-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line-soft); }' +
-    '.bk-min-row > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }' +
-    '.bk-min-row input { flex: 0 0 96px; width: 96px; text-align: right; }' +
-    '.bk-old-min { margin: 0 0 10px; }' +
+    '.min-n { white-space: nowrap; font-variant-numeric: tabular-nums; } .min-in { max-width: 140px; } .tick-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 6px; }' +      // Stage 20
+    '.tick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; } .tick-list { margin: 0 0 16px; } .modal .tick-list { max-height: 50vh; overflow: auto; }' +
+    '.fav-list { list-style: none; margin: 12px 0 14px; padding: 0; display: grid; gap: 10px; } .fav-list li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 6px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }' +
+    '.fav-list img, .fav-none { width: 56px; height: 56px; object-fit: contain; border-radius: 50%; } .fav-list img.is-mini { padding: 9px; } .fav-none { display: grid; place-items: center; background: var(--sky); color: var(--navy); font-size: 12px; font-weight: 700; text-align: center; line-height: 1.1; }' +
+    '.fav-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; } .fav-main strong { overflow-wrap: anywhere; } .fav-list .field, .fav-list .fav-btns { grid-column: 1 / -1; margin: 0; } .fav-btns { display: flex; gap: 8px; }' +
+    '.fav-home { margin: 0 0 18px; } @media (min-width: 900px) { .fav-list li { grid-template-columns: 64px minmax(0, 1fr) minmax(220px, 320px) auto; } .fav-list img, .fav-none { width: 64px; height: 64px; } .fav-list .field, .fav-list .fav-btns { grid-column: auto; } }' +
     '.bk-dash-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }';
   document.head.appendChild(st);
 })();
